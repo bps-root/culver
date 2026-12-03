@@ -1,0 +1,4015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="neon_noir">
+  <title>3D Science Maze — 1st Semester Review</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100;200;300;400;500;600;700;800&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces */
+      --background: #0a0a12;
+      --surface-container-low: #111118;
+      --surface-container: #141422;
+      --surface-container-high: #1e1e30;
+
+      /* Text */
+      --on-surface: #e8e0f0;
+      --on-surface-variant: #a098b0;
+
+      /* Lines */
+      --outline: #5a5068;
+      --outline-variant: #302840;
+
+      /* Neon accents */
+      --primary: #ff2d78;
+      --on-primary: #1a0010;
+      --primary-container: #b3004e;
+      --on-primary-container: #ffe0ec;
+      --secondary: #00ffcc;
+      --tertiary: #ffe04a;
+      --error: #ff4444;
+      --on-error: #1a0000;
+
+      /* Data series */
+      --data-1: #ff2d78;
+      --data-2: #00ffcc;
+      --data-3: #ffe04a;
+      --data-4: #b388ff;
+      --data-context: #6e6680;
+
+      /* Semantic */
+      --positive: #00e6a0;
+      --warning: #ffe04a;
+      --focus: #00ffcc;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 30%, transparent);
+      --cyan-border-lit: 1px solid color-mix(in srgb, var(--secondary) 55%, transparent);
+      --neon-inset: inset 0 0 12px color-mix(in srgb, var(--primary) 10%, transparent);
+      --cyan-inset: inset 0 0 12px color-mix(in srgb, var(--secondary) 10%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+      --headline-size: clamp(1.15rem, 1rem + 0.4vw, 1.35rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .page-shell * { min-width: 0; }
+
+    /* Top Header & Telemetry Bar */
+    .hud-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .title-block {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0;
+    }
+
+    .page-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .page-subtitle {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn-neon {
+      background: var(--surface-container);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-neon:hover:not(:disabled) {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      text-shadow: var(--glow-text);
+    }
+    .btn-neon:active:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-neon:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background: var(--surface-container);
+      color: var(--secondary);
+      border: var(--cyan-border-lit);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-cyan:hover:not(:disabled) {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      text-shadow: var(--glow-text);
+    }
+    .btn-cyan:active:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-ghost {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+
+    /* Telemetry KPI strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+    .kpi-value.accent-pink { color: var(--primary); text-shadow: var(--glow-text); }
+    .kpi-value.accent-cyan { color: var(--secondary); text-shadow: var(--glow-text); }
+    .kpi-value.accent-gold { color: var(--tertiary); text-shadow: var(--glow-text); }
+    .kpi-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Main Asymmetric Game Grid */
+    .game-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 336px;
+      gap: var(--space-md);
+      align-items: start;
+    }
+
+    .primary-column {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .rail-column {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Neon Panel */
+    .neon-panel {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .neon-panel.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+
+    /* 3D Viewport Container */
+    .viewport-wrapper {
+      position: relative;
+      background: var(--surface-container-low);
+      border: var(--cyan-border-lit);
+      box-shadow: var(--cyan-inset);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      min-height: 430px;
+      aspect-ratio: 16 / 10;
+      width: 100%;
+    }
+
+    #maze-canvas-wrap {
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      position: relative;
+      cursor: crosshair;
+    }
+
+    #maze-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Viewport HUD overlays */
+    .vp-overlay-top {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .vp-badge {
+      background: color-mix(in srgb, var(--background) 85%, transparent);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      backdrop-filter: blur(4px);
+    }
+    .vp-badge strong {
+      color: var(--secondary);
+    }
+
+    .vp-banner {
+      position: absolute;
+      top: 3.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: color-mix(in srgb, var(--background) 92%, transparent);
+      border: 1px solid var(--tertiary);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      text-shadow: var(--glow-text);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+      white-space: nowrap;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vp-banner.is-visible {
+      opacity: 1;
+    }
+
+    .vp-overlay-bottom {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .vp-proximity-pill {
+      background: color-mix(in srgb, var(--background) 88%, transparent);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      pointer-events: none;
+    }
+
+    /* On-screen D-Pad inside viewport bottom-right */
+    .dpad-controls {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 4px;
+    }
+    .dpad-btn {
+      background: color-mix(in srgb, var(--surface-container) 88%, transparent);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .dpad-btn:hover, .dpad-btn:active {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .dpad-spacer { pointer-events: none; }
+
+    /* Main HUD Question Terminal */
+    .question-hud {
+      display: grid;
+      gap: var(--space-md);
+      border: var(--neon-border-lit);
+      box-shadow: var(--neon-inset);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .question-hud.mode-bonus {
+      border: var(--cyan-border-lit);
+      box-shadow: var(--cyan-inset);
+    }
+    .question-hud.mode-idle {
+      border-color: var(--outline-variant);
+      box-shadow: none;
+    }
+
+    .q-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .q-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .badge-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      background: transparent;
+    }
+    .badge-tag.is-cyan {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    .badge-tag.is-gold {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+    .badge-tag.is-muted {
+      border-color: var(--outline);
+      color: var(--on-surface-variant);
+    }
+
+    .attempts-meter {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .pip-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .pip {
+      width: 14px;
+      height: 10px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      box-shadow: 0 0 6px color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+    .mode-bonus .pip {
+      border-color: var(--secondary);
+      background: var(--secondary);
+      box-shadow: 0 0 6px color-mix(in srgb, var(--secondary) 50%, transparent);
+    }
+    .pip.is-spent {
+      background: transparent;
+      border-color: var(--outline);
+      box-shadow: none;
+    }
+
+    .q-prompt-text {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 6.5rem;
+      border-bottom: 2px solid var(--secondary);
+      color: var(--secondary);
+      text-align: center;
+      padding: 0 var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 700;
+    }
+
+    .answer-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .input-group {
+      flex: 1 1 240px;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .input-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .hud-input {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: 0.65rem var(--space-md);
+      min-height: 44px;
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--subhead-size);
+      width: 100%;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .mode-bonus .hud-input {
+      border-bottom-color: var(--secondary);
+    }
+    .hud-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+    .mode-bonus .hud-input:focus {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .q-feedback {
+      min-height: 1.5rem;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--outline);
+      border-radius: var(--rounded);
+    }
+    .q-feedback.is-success {
+      border-left-color: var(--positive);
+      color: var(--positive);
+    }
+    .q-feedback.is-warning {
+      border-left-color: var(--warning);
+      color: var(--warning);
+    }
+    .q-feedback.is-error {
+      border-left-color: var(--error);
+      color: var(--error);
+    }
+
+    /* Right Rail: Minimap */
+    .panel-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .panel-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .panel-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .minimap-frame {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      display: grid;
+      place-items: center;
+    }
+
+    #minimap-canvas {
+      display: block;
+      width: 100%;
+      max-width: 300px;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      image-rendering: pixelated;
+    }
+
+    .explore-bar-wrap {
+      margin-top: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .explore-bar-track {
+      height: 8px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .explore-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .explore-caption {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .minimap-legend {
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: var(--rounded);
+      flex: 0 0 auto;
+    }
+    .swatch-player { background: var(--on-surface); border: 1px solid var(--secondary); }
+    .swatch-gate-locked { background: var(--primary); }
+    .swatch-gate-open { background: var(--secondary); }
+    .swatch-bonus { background: var(--tertiary); }
+    .swatch-portal { background: var(--data-4); }
+    .swatch-fog { background: var(--background); border: 1px solid var(--outline); }
+
+    /* Level Progression & Nodes Tracker */
+    .node-tracker-grid {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .node-row-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .node-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .node-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 3px 8px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+    .node-chip.is-open {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    .node-chip.is-locked {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .node-chip.is-collected {
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+    .node-chip.is-lost {
+      border-color: var(--outline);
+      color: var(--outline);
+      text-decoration: line-through;
+    }
+
+    .level-ladder {
+      display: grid;
+      gap: 4px;
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .ladder-step {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+    }
+    .ladder-step.is-current {
+      background: var(--surface-container-high);
+      border-left: 3px solid var(--primary);
+      color: var(--on-surface);
+    }
+    .ladder-step.is-done {
+      color: var(--secondary);
+    }
+
+    /* Recent Science Log */
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-xs);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .log-entry {
+      font-size: 0.85rem;
+      line-height: 1.4;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border-left: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+    }
+    .log-entry.is-good { border-left-color: var(--secondary); color: var(--on-surface); }
+    .log-entry.is-warn { border-left-color: var(--tertiary); }
+    .log-entry.is-bad { border-left-color: var(--error); }
+
+    /* Collapsible Controls / Reference Drawer */
+    .guide-drawer {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: none;
+      gap: var(--space-md);
+    }
+    .guide-drawer.is-open {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+    .guide-col h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--secondary);
+    }
+    .guide-col p, .guide-col ul {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+    }
+    .guide-col li { margin-bottom: 4px; }
+
+    /* Victory Summary Panel */
+    .victory-banner {
+      display: none;
+      gap: var(--space-md);
+      border: 1px solid var(--secondary);
+      box-shadow: var(--glow-secondary);
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .victory-banner.is-visible {
+      display: grid;
+    }
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--space-sm);
+    }
+
+    /* Footer source attribution */
+    .source-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 980px) {
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell {
+        padding: var(--space-sm);
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .viewport-wrapper, #maze-canvas-wrap {
+        min-height: 300px;
+      }
+      .dpad-controls {
+        transform: scale(0.9);
+        transform-origin: bottom right;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hud-header">
+      <div class="title-block">
+        <p class="kicker">Windows 3D Maze // 1st Semester Science Edition</p>
+        <h1 class="page-title">Labyrinth of Matter &amp; Energy</h1>
+        <p class="page-subtitle">Navigate 5 escalating industrial corridors, unlock science gates, collect polyhedron bonuses, and chart 100% of each sector.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-sound" class="btn-cyan" onclick="toggleSound()">
+          <span id="sound-label">SFX: On</span>
+        </button>
+        <button type="button" id="btn-guide" class="btn-ghost" onclick="toggleGuide()">
+          <span>Rules &amp; Controls</span>
+        </button>
+        <button type="button" id="btn-reset" class="btn-neon" onclick="handleResetClick(this)">
+          <span>New Run</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="guide-drawer" class="guide-drawer" aria-label="Controls and Rules">
+      <div class="guide-col">
+        <h3>Navigation Controls</h3>
+        <ul>
+          <li><strong>W / Up Arrow</strong>: Move Forward</li>
+          <li><strong>S / Down Arrow</strong>: Move Backward</li>
+          <li><strong>A / Left Arrow</strong>: Turn Left</li>
+          <li><strong>D / Right Arrow</strong>: Turn Right</li>
+          <li><strong>Esc</strong>: Return keyboard focus to maze movement</li>
+          <li>Use the on-screen D-pad for mouse or touch play.</li>
+        </ul>
+      </div>
+      <div class="guide-col">
+        <h3>Gates vs. Bonus Pickups</h3>
+        <ul>
+          <li><strong>Gates (Mandatory)</strong>: Block passage until solved. You get <strong>3 chances</strong> per question; missing 3 times swaps in a fresh question until answered right.</li>
+          <li><strong>Bonuses (Optional)</strong>: Floating crystals never block corridors. You get <strong>3 chances</strong>; missing 3 times awards <strong>0 pts</strong> and permanently forfeits that bonus.</li>
+        </ul>
+      </div>
+      <div class="guide-col">
+        <h3>Minimap &amp; Exit Portal</h3>
+        <ul>
+          <li>The right-hand minimap uncovers as you walk through corridors.</li>
+          <li>Uncovering <strong>100%</strong> of a level awards <strong>+500 Survey Bonus</strong> points.</li>
+          <li>Entering the glowing <strong>Exit Portal</strong> immediately warps you to the next level regardless of exploration percentage.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="telemetry-strip" aria-label="Live Telemetry">
+      <div class="kpi-tile">
+        <span class="kpi-label">Sector Level</span>
+        <span id="kpi-level" class="kpi-value accent-pink">1 / 5</span>
+        <span id="kpi-theme" class="kpi-sub">Classic Masonry (17×17)</span>
+      </div>
+      <div class="kpi-tile is-cyan">
+        <span class="kpi-label">Total Score</span>
+        <span id="kpi-score" class="kpi-value accent-cyan">0</span>
+        <span id="kpi-accuracy" class="kpi-sub">0 solved · 0 streak</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">Sector Gates</span>
+        <span id="kpi-gates" class="kpi-value">0 / 5</span>
+        <span class="kpi-sub">Mandatory locks</span>
+      </div>
+      <div class="kpi-tile is-cyan">
+        <span class="kpi-label">Bonus Crystals</span>
+        <span id="kpi-bonuses" class="kpi-value accent-gold">0 / 3</span>
+        <span class="kpi-sub">Optional pickups</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">Map Surveyed</span>
+        <span id="kpi-explored" class="kpi-value">0%</span>
+        <span id="kpi-survey-bonus" class="kpi-sub">100% = +500 pts</span>
+      </div>
+    </section>
+
+    <section id="victory-panel" class="victory-banner" aria-live="polite">
+      <div>
+        <p class="kicker">All 5 Industrial Sectors Cleared</p>
+        <h2 class="page-title">Semester Maze Complete</h2>
+        <p class="page-subtitle">You navigated from the Classic Masonry halls through the Cyber-Reactor Core and mastered the 1st Semester Science Review.</p>
+      </div>
+      <div class="victory-stats">
+        <div class="kpi-tile is-cyan">
+          <span class="kpi-label">Final Score</span>
+          <span id="vic-score" class="kpi-value accent-cyan">0</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Gates Unlocked</span>
+          <span id="vic-gates" class="kpi-value accent-pink">0 / 35</span>
+        </div>
+        <div class="kpi-tile is-cyan">
+          <span class="kpi-label">Bonuses Claimed</span>
+          <span id="vic-bonuses" class="kpi-value accent-gold">0 / 25</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Full Surveys (100%)</span>
+          <span id="vic-surveys" class="kpi-value">0 / 5</span>
+        </div>
+      </div>
+      <div>
+        <button type="button" class="btn-cyan" onclick="startFreshRun()">Launch New 5-Level Run</button>
+      </div>
+    </section>
+
+    <main class="game-grid">
+      <div class="primary-column">
+        <div class="viewport-wrapper" id="viewport-wrapper">
+          <div id="maze-canvas-wrap" tabindex="0" aria-label="First-person 3D maze viewport. Click or use WASD and Arrow keys to move."></div>
+
+          <div class="vp-overlay-top">
+            <div class="vp-badge" id="vp-sector-badge">LVL 1 · <strong>CLASSIC MASONRY</strong></div>
+            <div class="vp-badge" id="vp-compass-badge">FACING: <strong>EAST</strong> · (1, 1)</div>
+          </div>
+
+          <div class="vp-banner" id="vp-banner" role="status" aria-live="polite"></div>
+
+          <div class="vp-overlay-bottom">
+            <div class="vp-proximity-pill" id="vp-proximity">Explore the corridor — locate Gates, Bonuses, and the Portal</div>
+            <div class="dpad-controls" aria-label="Maze directional controls">
+              <div class="dpad-spacer"></div>
+              <button type="button" class="dpad-btn" aria-label="Move Forward"
+                onmousedown="startHoldMove('forward')" onmouseup="stopHoldMove()" onmouseleave="stopHoldMove()"
+                ontouchstart="startHoldMove('forward', event)" ontouchend="stopHoldMove()" onclick="tapMove('forward')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </button>
+              <div class="dpad-spacer"></div>
+              <button type="button" class="dpad-btn" aria-label="Turn Left"
+                onmousedown="startHoldMove('left')" onmouseup="stopHoldMove()" onmouseleave="stopHoldMove()"
+                ontouchstart="startHoldMove('left', event)" ontouchend="stopHoldMove()" onclick="tapMove('left')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+              </button>
+              <button type="button" class="dpad-btn" aria-label="Move Backward"
+                onmousedown="startHoldMove('backward')" onmouseup="stopHoldMove()" onmouseleave="stopHoldMove()"
+                ontouchstart="startHoldMove('backward', event)" ontouchend="stopHoldMove()" onclick="tapMove('backward')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+              </button>
+              <button type="button" class="dpad-btn" aria-label="Turn Right"
+                onmousedown="startHoldMove('right')" onmouseup="stopHoldMove()" onmouseleave="stopHoldMove()"
+                ontouchstart="startHoldMove('right', event)" ontouchend="stopHoldMove()" onclick="tapMove('right')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <section id="question-hud" class="neon-panel question-hud mode-idle" aria-live="polite">
+          <div class="q-header-row">
+            <div class="q-badges">
+              <span id="q-type-badge" class="badge-tag is-muted">Scanner Standby</span>
+              <span id="q-topic-badge" class="badge-tag is-cyan">1st Semester Review</span>
+            </div>
+            <div class="attempts-meter" id="q-attempts-wrap">
+              <span>Chances</span>
+              <div class="pip-group" id="q-pips">
+                <span class="pip is-spent"></span>
+                <span class="pip is-spent"></span>
+                <span class="pip is-spent"></span>
+              </div>
+              <span id="q-attempts-text">—</span>
+            </div>
+          </div>
+
+          <p id="q-prompt" class="q-prompt-text">
+            Move with <strong>W/A/S/D</strong> or <strong>Arrow Keys</strong>. Approach any locked <span class="badge-tag">Gate</span> or floating <span class="badge-tag is-gold">Bonus Crystal</span> to display its fill-in-the-blank science question here.
+          </p>
+
+          <form class="answer-form" id="answer-form" onsubmit="submitHudAnswer(event)">
+            <div class="input-group">
+              <label for="answer-input" class="input-label" id="answer-label">Fill-in-the-blank answer</label>
+              <input type="text" id="answer-input" class="hud-input" autocomplete="off" spellcheck="false" disabled>
+            </div>
+            <button type="submit" id="btn-submit-answer" class="btn-neon" disabled>Submit Answer</button>
+            <button type="button" id="btn-dismiss-bonus" class="btn-ghost" onclick="dismissBonusPrompt()" style="display: none;">Skip for Now</button>
+          </form>
+
+          <p id="q-feedback" class="q-feedback">Ready in Sector 1. Find the 5 Gates, 3 optional Bonuses, and the swirling Exit Portal.</p>
+        </section>
+      </div>
+
+      <aside class="rail-column">
+        <section class="neon-panel is-cyan">
+          <div class="panel-title-row">
+            <h2 class="panel-heading">Sector Minimap</h2>
+            <span id="minimap-pct" class="panel-meta">0% Charted</span>
+          </div>
+          <div class="minimap-frame">
+            <canvas id="minimap-canvas" width="280" height="280" aria-label="Revealing maze minimap"></canvas>
+          </div>
+          <div class="explore-bar-wrap">
+            <div class="explore-bar-track">
+              <div id="explore-bar-fill" class="explore-bar-fill"></div>
+            </div>
+            <div class="explore-caption">
+              <span id="explore-tiles-text">0 / 0 cells</span>
+              <span id="explore-reward-text">100% Bonus: +500</span>
+            </div>
+          </div>
+          <div class="minimap-legend">
+            <div class="legend-item"><span class="legend-swatch swatch-player"></span><span>You</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-gate-locked"></span><span>Locked Gate</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-gate-open"></span><span>Open Gate</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-bonus"></span><span>Bonus Item</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-portal"></span><span>Exit Portal</span></div>
+            <div class="legend-item"><span class="legend-swatch swatch-fog"></span><span>Uncharted</span></div>
+          </div>
+        </section>
+
+        <section class="neon-panel">
+          <div class="panel-title-row">
+            <h2 class="panel-heading">Sector Objectives</h2>
+            <span id="sector-ratio-meta" class="panel-meta">5G · 3B</span>
+          </div>
+          <div class="node-tracker-grid">
+            <div>
+              <div class="node-row-label">Gates (Mandatory)</div>
+              <div id="gate-chips" class="node-chips"></div>
+            </div>
+            <div>
+              <div class="node-row-label">Bonuses (Optional)</div>
+              <div id="bonus-chips" class="node-chips"></div>
+            </div>
+          </div>
+          <div id="level-ladder" class="level-ladder"></div>
+        </section>
+
+        <section class="neon-panel is-cyan">
+          <div class="panel-title-row">
+            <h2 class="panel-heading">Science Log</h2>
+            <span class="panel-meta">Live Feed</span>
+          </div>
+          <ul id="science-log" class="log-list"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="source-footer">
+      <span>Grounded in 1st Semester Test Review, Chapters 1–5 Slides, and OAS-S Science Standards</span>
+      <span>Classic Windows 3D Maze Tribute</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. LEVEL CONFIGURATION (Progressive size, complexity, industrial style)
+    // =========================================================================
+    const LEVEL_SPECS = [
+      {
+        level: 1,
+        name: `Classic Masonry`,
+        gridSize: 17,
+        gates: 5,
+        bonuses: 3,
+        extraLoops: 0,
+        wallHex: `#9c432c`,
+        trimHex: `#c8b8a6`,
+        floorHex: `#8b6239`,
+        ceilHex: `#d6d2cb`,
+        fogHex: `#0a0a12`,
+        ambientHex: `#4a4448`,
+        styleType: `masonry`
+      },
+      {
+        level: 2,
+        name: `Foundry Timber`,
+        gridSize: 21,
+        gates: 6,
+        bonuses: 4,
+        extraLoops: 4,
+        wallHex: `#5c4538`,
+        trimHex: `#b88642`,
+        floorHex: `#2f3842`,
+        ceilHex: `#242228`,
+        fogHex: `#0b0c14`,
+        ambientHex: `#424858`,
+        styleType: `foundry`
+      },
+      {
+        level: 3,
+        name: `Machined Steelworks`,
+        gridSize: 25,
+        gates: 7,
+        bonuses: 5,
+        extraLoops: 8,
+        wallHex: `#485464`,
+        trimHex: `#8797a8`,
+        floorHex: `#2a303a`,
+        ceilHex: `#1d222b`,
+        fogHex: `#0a0e16`,
+        ambientHex: `#46586e`,
+        styleType: `steel`
+      },
+      {
+        level: 4,
+        name: `Hazard Conduit`,
+        gridSize: 29,
+        gates: 8,
+        bonuses: 6,
+        extraLoops: 12,
+        wallHex: `#373d47`,
+        trimHex: `#eab308`,
+        floorHex: `#1f242b`,
+        ceilHex: `#15181e`,
+        fogHex: `#090a10`,
+        ambientHex: `#4d4a3a`,
+        styleType: `hazard`
+      },
+      {
+        level: 5,
+        name: `Cyber-Reactor Core`,
+        gridSize: 33,
+        gates: 9,
+        bonuses: 7,
+        extraLoops: 16,
+        wallHex: `#1e2238`,
+        trimHex: `#00ffcc`,
+        floorHex: `#141626`,
+        ceilHex: `#0d0e1a`,
+        fogHex: `#070812`,
+        ambientHex: `#3a4668`,
+        styleType: `reactor`
+      }
+    ];
+
+    // =========================================================================
+    // 2. SCIENCE QUESTION BANK (Fill-in-the-blank, grounded in source context)
+    // =========================================================================
+    const QUESTION_BANK = [
+      // SI Units & Prefixes
+      {
+        id: `si-mass`,
+        topic: `SI Units`,
+        prompt: `The base metric/SI unit of mass (without prefixes) is the _____ (or abbreviation g).`,
+        answers: [`gram`, `grams`, `g`],
+        hint: `Single-letter abbreviation is "g".`,
+        explanation: `Gram (g) is the base unit of mass before metric prefixes; kilogram (kg) is 1,000 grams.`
+      },
+      {
+        id: `si-length`,
+        topic: `SI Units`,
+        prompt: `The base SI unit used to measure length or distance is the _____ (abbreviation m).`,
+        answers: [`meter`, `meters`, `metre`, `metres`, `m`],
+        hint: `Abbreviated "m".`,
+        explanation: `The meter (m) is the standard SI unit of length.`
+      },
+      {
+        id: `si-time`,
+        topic: `SI Units`,
+        prompt: `The SI base unit for measuring time is the _____ (abbreviation s).`,
+        answers: [`second`, `seconds`, `s`, `sec`],
+        hint: `60 of them make one minute.`,
+        explanation: `The second (s) is the SI unit of time.`
+      },
+      {
+        id: `si-temp`,
+        topic: `SI Units`,
+        prompt: `The official SI unit of temperature (symbol K) used in gas laws is _____.`,
+        answers: [`kelvin`, `kelvins`, `k`],
+        hint: `Absolute zero is 0 on this scale.`,
+        explanation: `Kelvin (K) is the SI temperature scale used in Charles's and Gay-Lussac's laws.`
+      },
+      {
+        id: `si-volume`,
+        topic: `SI Units`,
+        prompt: `The metric unit commonly used for liquid volume with the abbreviation "L" is the _____.`,
+        answers: [`liter`, `liters`, `litre`, `litres`, `l`],
+        hint: `1,000 milliliters equal 1 of these.`,
+        explanation: `The liter (L) measures liquid volume.`
+      },
+      {
+        id: `si-kilo`,
+        topic: `SI Prefixes`,
+        prompt: `The SI prefix "kilo-" (symbol k) multiplies a base unit by _____.`,
+        answers: [`1000`, `1,000`, `one thousand`, `thousand`, `10^3`],
+        hint: `Think about how many meters are in 1 kilometer.`,
+        explanation: `Kilo- (k) means 1,000 (10^3) times the base unit.`
+      },
+      {
+        id: `si-hecto`,
+        topic: `SI Prefixes`,
+        prompt: `The SI prefix abbreviated "h" that equals 100 base units is _____.`,
+        answers: [`hecto`, `hecto-`],
+        hint: `Starts with "h" — sits between kilo and deca.`,
+        explanation: `Hecto- (h) represents 100 (10^2) base units.`
+      },
+      {
+        id: `si-deca`,
+        topic: `SI Prefixes`,
+        prompt: `The SI prefix abbreviated "da" that represents 10 base units is _____.`,
+        answers: [`deca`, `deka`, `deca-`, `deka-`],
+        hint: `Sounds like "decade" (10 years).`,
+        explanation: `Deca- or deka- (da) represents 10 (10^1) base units.`
+      },
+      {
+        id: `si-deci`,
+        topic: `SI Prefixes`,
+        prompt: `The SI prefix abbreviated "d" that equals 0.1 (one-tenth) of a base unit is _____.`,
+        answers: [`deci`, `deci-`],
+        hint: `Like a decimal tenth (10^-1).`,
+        explanation: `Deci- (d) represents 0.1 (1/10) of a base unit.`
+      },
+      {
+        id: `si-centi`,
+        topic: `SI Prefixes`,
+        prompt: `There are _____ centimeters (cm) in 1 meter.`,
+        answers: [`100`, `one hundred`, `hundred`],
+        hint: `Think of cents in a dollar.`,
+        explanation: `Centi- (c) means 1/100 (0.01), so 100 cm = 1 m.`
+      },
+      {
+        id: `si-milli`,
+        topic: `SI Prefixes`,
+        prompt: `The SI prefix "milli-" (symbol m) equals _____ of a base unit as a decimal.`,
+        answers: [`0.001`, `.001`, `1/1000`, `one thousandth`, `thousandth`, `10^-3`],
+        hint: `One divided by 1,000.`,
+        explanation: `Milli- (m) equals 0.001 (one-thousandth) of a base unit.`
+      },
+      {
+        id: `si-km`,
+        topic: `SI Prefixes`,
+        prompt: `A distance of 1,000 meters is equal to 1 _____ (symbol km).`,
+        answers: [`kilometer`, `kilometers`, `kilometre`, `kilometres`, `km`],
+        hint: `Combine "kilo-" with "meter".`,
+        explanation: `1,000 meters equals 1 kilometer (km).`
+      },
+
+      // Scientific Method & Science Foundations
+      {
+        id: `sci-physical-branches`,
+        topic: `Branches of Science`,
+        prompt: `The two main branches of physical science are physics and _____.`,
+        answers: [`chemistry`],
+        hint: `Studies matter, atoms, and chemical reactions.`,
+        explanation: `Physical science divides primarily into physics and chemistry.`
+      },
+      {
+        id: `sci-hypothesis`,
+        topic: `Scientific Method`,
+        prompt: `A testable prediction or educated explanation in the scientific method is a _____.`,
+        answers: [`hypothesis`],
+        hint: `Often written as an "If..., then..." statement.`,
+        explanation: `A hypothesis is a testable explanation tested by experiments.`
+      },
+      {
+        id: `sci-quantitative`,
+        topic: `Observations`,
+        prompt: `An observation or statement that uses numbers and measurements is a _____ statement.`,
+        answers: [`quantitative`],
+        hint: `Think "quantity" (numbers).`,
+        explanation: `Quantitative statements include numerical measurements and units.`
+      },
+      {
+        id: `sci-qualitative`,
+        topic: `Observations`,
+        prompt: `An observation or statement that describes qualities with words instead of numbers is a _____ statement.`,
+        answers: [`qualitative`],
+        hint: `Think "quality" (color, texture, odor).`,
+        explanation: `Qualitative statements describe characteristics without numerical counts.`
+      },
+      {
+        id: `sci-compare`,
+        topic: `Scientific Thinking`,
+        prompt: `To _____ two items or ideas means to examine how they are similar.`,
+        answers: [`compare`],
+        hint: `Paired with "contrast".`,
+        explanation: `Comparing identifies similarities; contrasting identifies differences.`
+      },
+      {
+        id: `sci-contrast`,
+        topic: `Scientific Thinking`,
+        prompt: `To _____ two items or ideas means to point out how they are different.`,
+        answers: [`contrast`],
+        hint: `Opposite of compare.`,
+        explanation: `Contrasting focuses on differences between two subjects.`
+      },
+      {
+        id: `sci-line-graph`,
+        topic: `Graphing Data`,
+        prompt: `A _____ graph is best for displaying continuous change over time.`,
+        answers: [`line`, `line graph`],
+        hint: `Connects data points across an x-axis.`,
+        explanation: `Line graphs show trends and continuous changes over time.`
+      },
+      {
+        id: `sci-bar-graph`,
+        topic: `Graphing Data`,
+        prompt: `A _____ graph is best for comparing amounts across separate categories.`,
+        answers: [`bar`, `bar graph`],
+        hint: `Uses rectangular columns for each category.`,
+        explanation: `Bar graphs compare discrete groups or categories.`
+      },
+      {
+        id: `sci-notation`,
+        topic: `Measurement`,
+        prompt: `Writing very large or very small numbers using powers of 10 is called scientific _____.`,
+        answers: [`notation`, `scientific notation`],
+        hint: `Example: 6.02 × 10^23.`,
+        explanation: `Scientific notation expresses numbers concisely as a × 10^b.`
+      },
+      {
+        id: `sci-sig-figs`,
+        topic: `Measurement`,
+        prompt: `All certain digits in a measurement plus one estimated digit are called _____ figures.`,
+        answers: [`significant`, `sig`, `significant figures`],
+        hint: `Often abbreviated "sig figs".`,
+        explanation: `Significant figures reflect the precision of a measuring tool.`
+      },
+      {
+        id: `sci-technology`,
+        topic: `Science & Society`,
+        prompt: `The application of scientific knowledge to solve practical problems is called _____.`,
+        answers: [`technology`],
+        hint: `Bridges science and engineering tools.`,
+        explanation: `Technology applies science to build useful devices and solutions.`
+      },
+      {
+        id: `sci-model`,
+        topic: `Scientific Tools`,
+        prompt: `A visual, mathematical, or 3D representation of an object or system is a _____.`,
+        answers: [`model`],
+        hint: `Ball-and-stick molecules and Bohr diagrams are examples.`,
+        explanation: `Models represent things too small, large, or complex to see directly.`
+      },
+      {
+        id: `sci-critical`,
+        topic: `Scientific Method`,
+        prompt: `Using logic and empirical evidence to evaluate claims objectively is called _____ thinking.`,
+        answers: [`critical`, `critical thinking`],
+        hint: `Two-word phrase: _____ thinking.`,
+        explanation: `Critical thinking relies on evidence and logical reasoning.`
+      },
+
+      // Matter, Properties & Changes
+      {
+        id: `mat-chemistry`,
+        topic: `Matter`,
+        prompt: `The branch of science that studies matter, its composition, and how it changes is _____.`,
+        answers: [`chemistry`],
+        hint: `Focuses on atoms, bonds, and reactions.`,
+        explanation: `Chemistry studies the structure, properties, and reactions of matter.`
+      },
+      {
+        id: `mat-atom`,
+        topic: `Matter`,
+        prompt: `The smallest building block of an element that retains its chemical properties is an _____.`,
+        answers: [`atom`],
+        hint: `Contains a nucleus and electrons.`,
+        explanation: `An atom is the fundamental unit of an element.`
+      },
+      {
+        id: `mat-element`,
+        topic: `Classification of Matter`,
+        prompt: `A pure substance made of only one kind of atom is an _____.`,
+        answers: [`element`],
+        hint: `Listed on the Periodic Table.`,
+        explanation: `Each element consists of atoms with the same proton count.`
+      },
+      {
+        id: `mat-compound`,
+        topic: `Classification of Matter`,
+        prompt: `A pure substance made of two or more different elements chemically bonded in a fixed ratio is a _____.`,
+        answers: [`compound`],
+        hint: `Water (H2O) and NaCl are examples.`,
+        explanation: `Compounds combine different elements chemically.`
+      },
+      {
+        id: `mat-molecule`,
+        topic: `Classification of Matter`,
+        prompt: `Two or more atoms chemically bonded together act as a single unit called a _____.`,
+        answers: [`molecule`],
+        hint: `Can be two of the same atom (O2) or different atoms (H2O).`,
+        explanation: `A molecule is formed when atoms bond covalently.`
+      },
+      {
+        id: `mat-formula`,
+        topic: `Chemical Notation`,
+        prompt: `A combination of element symbols and subscripts showing the atoms in a compound is a chemical _____.`,
+        answers: [`formula`, `chemical formula`],
+        hint: `H2O is water's _____.`,
+        explanation: `A chemical formula identifies elements and their ratios in a substance.`
+      },
+      {
+        id: `mat-homo`,
+        topic: `Mixtures`,
+        prompt: `A mixture that is completely uniform throughout (like salt dissolved in water) is a _____ mixture.`,
+        answers: [`homogeneous`, `homogeneous mixture`, `solution`],
+        hint: `Prefix "homo-" means the same throughout.`,
+        explanation: `Homogeneous mixtures have evenly distributed particles.`
+      },
+      {
+        id: `mat-hetero`,
+        topic: `Mixtures`,
+        prompt: `A mixture where different components remain visibly distinct and uneven (like salad or granite) is a _____ mixture.`,
+        answers: [`heterogeneous`, `heterogeneous mixture`],
+        hint: `Prefix "hetero-" means different.`,
+        explanation: `Heterogeneous mixtures are not uniform throughout.`
+      },
+      {
+        id: `mat-density`,
+        topic: `Physical Properties`,
+        prompt: `The physical property equal to an object's mass divided by its volume (m / V) is _____.`,
+        answers: [`density`],
+        hint: `Determines whether an object sinks or floats.`,
+        explanation: `Density = mass / volume.`
+      },
+      {
+        id: `mat-melting-pt`,
+        topic: `Physical Properties`,
+        prompt: `The temperature at which a solid transitions into a liquid is its _____ point.`,
+        answers: [`melting`, `melting point`],
+        hint: `For ice, this is 0 degrees Celsius.`,
+        explanation: `Melting point is a characteristic physical property of a pure solid.`
+      },
+      {
+        id: `mat-boiling-pt`,
+        topic: `Physical Properties`,
+        prompt: `The temperature at which a liquid changes into gas bubbles throughout the liquid is its _____ point.`,
+        answers: [`boiling`, `boiling point`],
+        hint: `For water at sea level, this is 100 degrees Celsius.`,
+        explanation: `Boiling point is the temperature where vapor pressure equals atmospheric pressure.`
+      },
+      {
+        id: `mat-chem-change`,
+        topic: `Chemical Reactions`,
+        prompt: `When atoms regroup to form brand-new substances with different properties, a _____ change has occurred.`,
+        answers: [`chemical`, `chemical change`, `chemical reaction`],
+        hint: `Clues include gas formation, odor, color shift, or temperature change.`,
+        explanation: `Chemical changes create new substances by rearranging atoms.`
+      },
+
+      // States of Matter, Energy & Gas Laws
+      {
+        id: `st-kinetic`,
+        topic: `Energy & Motion`,
+        prompt: `The energy an atom or object possesses because of its motion is _____ energy.`,
+        answers: [`kinetic`, `kinetic energy`, `ke`],
+        hint: `Increases when particles move faster.`,
+        explanation: `Kinetic energy depends on particle mass and speed.`
+      },
+      {
+        id: `st-speed-temp`,
+        topic: `Kinetic Theory`,
+        prompt: `The average speed of atoms or molecules in a material is determined by its _____.`,
+        answers: [`temperature`, `temp`],
+        hint: `Higher readings mean faster particle motion.`,
+        explanation: `Temperature is proportional to the average kinetic energy of particles.`
+      },
+      {
+        id: `st-heat`,
+        topic: `Thermal Energy`,
+        prompt: `In science, _____ is specifically the transfer of thermal energy due to a temperature difference.`,
+        answers: [`heat`],
+        hint: `Flows from warmer objects to cooler ones.`,
+        explanation: `Heat is thermal energy transferred between systems at different temperatures.`
+      },
+      {
+        id: `st-solid`,
+        topic: `States of Matter`,
+        prompt: `The state of matter with a definite shape and definite volume, where particles vibrate in place, is a _____.`,
+        answers: [`solid`],
+        hint: `Particles are tightly packed.`,
+        explanation: `Solids keep both shape and volume because particles are locked in position.`
+      },
+      {
+        id: `st-liquid`,
+        topic: `States of Matter`,
+        prompt: `The state of matter with a definite volume that flows to take the shape of its container is a _____.`,
+        answers: [`liquid`],
+        hint: `Particles are close together but can slide past one another.`,
+        explanation: `Liquids have fixed volume and variable shape.`
+      },
+      {
+        id: `st-gas`,
+        topic: `States of Matter`,
+        prompt: `The state of matter with no definite shape or definite volume, expanding to fill any container, is a _____.`,
+        answers: [`gas`],
+        hint: `Particles are far apart and move rapidly.`,
+        explanation: `Gases expand freely to fill the volume and shape of their container.`
+      },
+      {
+        id: `st-sublimation`,
+        topic: `Phase Changes`,
+        prompt: `The phase change directly from a solid to a gas without passing through a liquid state is _____.`,
+        answers: [`sublimation`],
+        hint: `Dry ice (solid CO2) does this at room temperature.`,
+        explanation: `Sublimation transitions directly from solid to gas.`
+      },
+      {
+        id: `st-condensation`,
+        topic: `Phase Changes`,
+        prompt: `The phase change from a gas back into a liquid (releasing energy) is called _____.`,
+        answers: [`condensation`],
+        hint: `Forms water droplets on a cold glass.`,
+        explanation: `Condensation occurs when gas particles slow down into a liquid.`
+      },
+      {
+        id: `st-energy-absorb`,
+        topic: `Phase Changes`,
+        prompt: `When matter changes from solid to liquid to gas, thermal energy is _____ (absorbed or released).`,
+        answers: [`absorbed`, `gained`, `added`, `taken in`],
+        hint: `Particles need extra energy to break free of attractions.`,
+        explanation: `Melting, vaporization, and sublimation are endothermic (absorb energy).`
+      },
+      {
+        id: `st-energy-release`,
+        topic: `Phase Changes`,
+        prompt: `When matter changes from gas to liquid to solid, thermal energy is _____ (absorbed or released).`,
+        answers: [`released`, `lost`, `removed`, `given off`],
+        hint: `Particles slow down and lose energy to the surroundings.`,
+        explanation: `Condensation, freezing, and deposition are exothermic (release energy).`
+      },
+      {
+        id: `st-boyle`,
+        topic: `Gas Laws`,
+        prompt: `_____'s law states that at constant temperature, gas pressure increases as volume decreases (inversely proportional).`,
+        answers: [`boyle`, `boyle's`, `boyles`, `boyles'`, `boyle's law`, `boyles law`],
+        hint: `P1 × V1 = P2 × V2.`,
+        explanation: `Boyle's Law relates pressure and volume inversely at constant temperature.`
+      },
+      {
+        id: `st-charles`,
+        topic: `Gas Laws`,
+        prompt: `_____'s law states that at constant pressure, gas volume increases directly with Kelvin temperature.`,
+        answers: [`charles`, `charles's`, `charles'`, `charless`, `charles's law`, `charles law`],
+        hint: `V1 / T1 = V2 / T2.`,
+        explanation: `Charles's Law shows direct proportionality between volume and temperature.`
+      },
+      {
+        id: `st-gay-lussac`,
+        topic: `Gas Laws`,
+        prompt: `_____-Lussac's law states that at constant volume, gas pressure increases directly with temperature.`,
+        answers: [`gay`, `gay-lussac`, `gay lussac`, `gay-lussac's`],
+        hint: `First name before "-Lussac".`,
+        explanation: `Gay-Lussac's Law links gas pressure directly to temperature at fixed volume.`
+      },
+
+      // Atomic Structure & Periodic Table
+      {
+        id: `at-nucleus`,
+        topic: `Atomic Structure`,
+        prompt: `The tiny, dense, positively charged center of an atom is the _____.`,
+        answers: [`nucleus`],
+        hint: `Contains protons and neutrons.`,
+        explanation: `Nearly all of an atom's mass sits in the central nucleus.`
+      },
+      {
+        id: `at-proton`,
+        topic: `Atomic Structure`,
+        prompt: `The positively charged subatomic particle in the nucleus that determines an element's identity is the _____.`,
+        answers: [`proton`, `protons`],
+        hint: `Its count equals the atomic number.`,
+        explanation: `Protons have a +1 charge and define which element an atom is.`
+      },
+      {
+        id: `at-neutron`,
+        topic: `Atomic Structure`,
+        prompt: `The subatomic particle inside the nucleus that has no electric charge (neutral) is the _____.`,
+        answers: [`neutron`, `neutrons`],
+        hint: `Name sounds like "neutral".`,
+        explanation: `Neutrons stabilize the nucleus and carry 0 electric charge.`
+      },
+      {
+        id: `at-electron`,
+        topic: `Atomic Structure`,
+        prompt: `The negatively charged subatomic particle found outside the nucleus is the _____.`,
+        answers: [`electron`, `electrons`],
+        hint: `Has a -1 charge and tiny mass.`,
+        explanation: `Electrons move within the electron cloud surrounding the nucleus.`
+      },
+      {
+        id: `at-cloud`,
+        topic: `Atomic Structure`,
+        prompt: `The region surrounding the nucleus where electrons are likely to be found is the electron _____.`,
+        answers: [`cloud`, `electron cloud`],
+        hint: `Think of a fuzzy probability zone.`,
+        explanation: `The electron cloud makes up almost all of an atom's volume.`
+      },
+      {
+        id: `at-orbitals`,
+        topic: `Atomic Models`,
+        prompt: `Within the modern quantum model, specific 3D regions around the nucleus where electrons likely reside are called _____.`,
+        answers: [`orbitals`, `orbital`],
+        hint: `Starts with "orbit-".`,
+        explanation: `Orbitals describe electron probability distributions.`
+      },
+      {
+        id: `at-bohr`,
+        topic: `Atomic Models`,
+        prompt: `The _____ model of the atom pictures electrons traveling in fixed circular energy levels like planets.`,
+        answers: [`bohr`, `bohr's`, `bohrs`],
+        hint: `Named after Danish physicist Niels _____.`,
+        explanation: `Niels Bohr proposed quantized circular energy levels.`
+      },
+      {
+        id: `at-quantum`,
+        topic: `Atomic Models`,
+        prompt: `The modern model of the atom that places electrons in probability clouds rather than fixed paths is the _____ model.`,
+        answers: [`quantum`, `quantum mechanical`, `modern`],
+        hint: `Also known as the electron cloud model.`,
+        explanation: `The quantum model uses wave mechanics and probability orbitals.`
+      },
+      {
+        id: `at-level1`,
+        topic: `Electron Levels`,
+        prompt: `The 1st (innermost) electron energy level can hold a maximum of _____ electrons.`,
+        answers: [`2`, `two`],
+        hint: `Equal to the number of elements in Period 1 (H and He).`,
+        explanation: `Energy level n=1 holds at most 2 electrons (2n^2 = 2).`
+      },
+      {
+        id: `at-level2`,
+        topic: `Electron Levels`,
+        prompt: `The 2nd electron energy level can hold a maximum of _____ electrons.`,
+        answers: [`8`, `eight`],
+        hint: `Matches the octet rule and Period 2 length.`,
+        explanation: `Energy level n=2 holds up to 8 electrons.`
+      },
+      {
+        id: `at-valence`,
+        topic: `Atomic Structure`,
+        prompt: `The electrons located in the outermost energy level of an atom are called _____ electrons.`,
+        answers: [`valence`, `valence electrons`],
+        hint: `They control chemical reactivity and bonding.`,
+        explanation: `Valence electrons determine how an atom bonds with other atoms.`
+      },
+      {
+        id: `at-mass-num`,
+        topic: `Atomic Structure`,
+        prompt: `The sum of protons plus neutrons in an atom's nucleus is its _____ number.`,
+        answers: [`mass`, `mass number`],
+        hint: `Used to distinguish isotopes like Carbon-12 and Carbon-14.`,
+        explanation: `Mass number = protons + neutrons.`
+      },
+      {
+        id: `at-isotope`,
+        topic: `Atomic Structure`,
+        prompt: `Atoms of the same element that contain different numbers of neutrons are called _____.`,
+        answers: [`isotopes`, `isotope`],
+        hint: `Same atomic number, different mass number.`,
+        explanation: `Isotopes share proton counts (same element) but differ in neutrons.`
+      },
+      {
+        id: `at-ion`,
+        topic: `Ions`,
+        prompt: `An atom that acquires a positive or negative charge by losing or gaining electrons is an _____.`,
+        answers: [`ion`],
+        hint: `Three-letter word.`,
+        explanation: `Ions form when proton count and electron count are unequal.`
+      },
+      {
+        id: `at-cation`,
+        topic: `Ions`,
+        prompt: `A positively charged ion formed when an atom loses electrons is a _____.`,
+        answers: [`cation`],
+        hint: `Metals commonly form this type of ion (has a "t" like +).`,
+        explanation: `Cations have more protons than electrons, giving a positive charge.`
+      },
+      {
+        id: `pt-period`,
+        topic: `Periodic Table`,
+        prompt: `A horizontal row across the periodic table is called a _____.`,
+        answers: [`period`],
+        hint: `Indicates how many electron energy levels an atom uses.`,
+        explanation: `There are 7 horizontal periods on the periodic table.`
+      },
+      {
+        id: `pt-group`,
+        topic: `Periodic Table`,
+        prompt: `A vertical column on the periodic table containing elements with similar properties is a _____ (or family).`,
+        answers: [`group`, `family`],
+        hint: `Elements in the same column share valence electron counts.`,
+        explanation: `Groups (families) stack elements with matching outer-shell patterns.`
+      },
+      {
+        id: `pt-alkali`,
+        topic: `Periodic Families`,
+        prompt: `The soft, extremely reactive metals in Group 1 of the periodic table are the _____ metals.`,
+        answers: [`alkali`, `alkali metals`],
+        hint: `Includes sodium (Na) and potassium (K).`,
+        explanation: `Alkali metals have 1 valence electron and react vigorously with water.`
+      },
+      {
+        id: `pt-alkaline-earth`,
+        topic: `Periodic Families`,
+        prompt: `The Group 2 metals with 2 valence electrons (such as magnesium and calcium) are the _____ earth metals.`,
+        answers: [`alkaline`, `alkaline earth`, `alkaline earth metals`],
+        hint: `Similar to "alkali", ending in "-ine".`,
+        explanation: `Group 2 elements are the alkaline earth metals.`
+      },
+      {
+        id: `pt-halogens`,
+        topic: `Periodic Families`,
+        prompt: `The reactive Group 17 nonmetals with 7 valence electrons (like fluorine and chlorine) are the _____.`,
+        answers: [`halogens`, `halogen`],
+        hint: `Literally means "salt-formers".`,
+        explanation: `Halogens need 1 electron to fill their outer shell.`
+      },
+      {
+        id: `pt-noble`,
+        topic: `Periodic Families`,
+        prompt: `The unreactive Group 18 elements that already have full outer electron shells are the _____ gases.`,
+        answers: [`noble`, `noble gases`],
+        hint: `Includes helium, neon, and argon.`,
+        explanation: `Noble gases have stable valence shells and rarely form compounds.`
+      },
+
+      // Chemical Bonding & Structure
+      {
+        id: `bd-why`,
+        topic: `Chemical Bonding`,
+        prompt: `Atoms bond chemically in order to achieve a stable, full outer shell of _____ electrons.`,
+        answers: [`valence`, `8`, `eight`, `outer`],
+        hint: `Often described by the octet rule.`,
+        explanation: `Filling the valence shell makes an atom energetically stable.`
+      },
+      {
+        id: `bd-ionic`,
+        topic: `Chemical Bonding`,
+        prompt: `A chemical bond formed when electrons are transferred from a metal to a nonmetal, attracting opposite ions, is an _____ bond.`,
+        answers: [`ionic`, `ionic bond`],
+        hint: `Forms crystal salts like NaCl.`,
+        explanation: `Ionic bonds result from electrostatic attraction between cations and anions.`
+      },
+      {
+        id: `bd-covalent`,
+        topic: `Chemical Bonding`,
+        prompt: `A chemical bond formed when two nonmetal atoms share pairs of valence electrons is a _____ bond.`,
+        answers: [`covalent`, `covalent bond`],
+        hint: `"Co-" means together/sharing, "-valent" refers to valence electrons.`,
+        explanation: `Covalent bonds share electrons between atoms.`
+      },
+      {
+        id: `bd-polar`,
+        topic: `Covalent Bonds`,
+        prompt: `A covalent bond in which electrons are shared unequally (creating slight charges, as in water) is a _____ covalent bond.`,
+        answers: [`polar`, `polar covalent`],
+        hint: `Opposite of nonpolar.`,
+        explanation: `Polar covalent bonds have uneven electron distribution.`
+      },
+      {
+        id: `bd-nonpolar`,
+        topic: `Covalent Bonds`,
+        prompt: `A covalent bond where electrons are shared equally between atoms is a _____ covalent bond.`,
+        answers: [`nonpolar`, `non-polar`, `nonpolar covalent`, `non-polar covalent`],
+        hint: `Add prefix "non-" before polar.`,
+        explanation: `Nonpolar covalent bonds share electrons symmetrically.`
+      },
+      {
+        id: `bd-metallic`,
+        topic: `Chemical Bonding`,
+        prompt: `A bond formed by metal cations surrounded by a mobile "sea" of shared electrons is a _____ bond.`,
+        answers: [`metallic`, `metallic bond`],
+        hint: `Explains why metals conduct electricity and bend easily.`,
+        explanation: `Metallic bonding allows electrons to flow freely among metal atoms.`
+      },
+      {
+        id: `bd-polyatomic`,
+        topic: `Ions & Formulas`,
+        prompt: `A covalently bonded group of atoms acting together with an overall charge (like nitrate or sulfate) is a _____ ion.`,
+        answers: [`polyatomic`, `polyatomic ion`],
+        hint: `"Poly-" means many atoms.`,
+        explanation: `Polyatomic ions (e.g., NO3-, SO4^2-, CO3^2-) stay intact as charged units.`
+      },
+      {
+        id: `bd-length`,
+        topic: `Chemical Structure`,
+        prompt: `The average distance between the nuclei of two bonded atoms is called bond _____.`,
+        answers: [`length`, `bond length`],
+        hint: `Measured in picometers or nanometers.`,
+        explanation: `Bond length is the equilibrium distance between two bonded nuclei.`
+      },
+      {
+        id: `bd-angle`,
+        topic: `Chemical Structure`,
+        prompt: `The angle formed when two chemical bonds meet at the same central atom is the bond _____.`,
+        answers: [`angle`, `bond angle`],
+        hint: `Determines 3D molecular shape (like water's 104.5 degrees).`,
+        explanation: `Bond angles define the 3D geometry of a molecule.`
+      },
+      {
+        id: `bd-ball-stick`,
+        topic: `Molecular Models`,
+        prompt: `A 3D model using spheres and connecting rods to highlight bond angles and bond lengths is a _____-and-stick model.`,
+        answers: [`ball`, `ball-and-stick`, `ball and stick`],
+        hint: `First word is a round object.`,
+        explanation: `Ball-and-stick models clarify angles and connectivity.`
+      },
+      {
+        id: `bd-space-fill`,
+        topic: `Molecular Models`,
+        prompt: `A 3D model showing the relative sizes and overlapping volumes of atoms without visible sticks is a _____-filling model.`,
+        answers: [`space`, `space-filling`, `space filling`],
+        hint: `Shows how much physical _____ the molecule occupies.`,
+        explanation: `Space-filling models represent realistic atomic radii and volume.`
+      },
+      {
+        id: `bd-structural`,
+        topic: `Molecular Models`,
+        prompt: `A 2D diagram using element symbols and lines for shared electron bonds is a _____ formula model.`,
+        answers: [`structural`, `structural formula`],
+        hint: `Shows the bonding structure (e.g., H-O-H).`,
+        explanation: `Structural formulas map out which atoms are bonded to each other.`
+      }
+    ];
+
+    // =========================================================================
+    // 3. GAME STATE & PERSISTENCE
+    // =========================================================================
+    const CELL_SIZE = 2.0;
+    const WALL_HEIGHT = 2.0;
+    const PLAYER_RADIUS = 0.34;
+    const MOVE_SPEED = 4.6;
+    const TURN_SPEED = 2.35;
+
+    let appState = {
+      levelIndex: 0, // 0..4 (Level 1..5)
+      score: 0,
+      totalSolved: 0,
+      totalGatesUnlocked: 0,
+      totalBonusesClaimed: 0,
+      totalSurveysCompleted: 0,
+      streak: 0,
+      muted: false,
+      gameWon: false,
+      questionOrder: [],
+      questionCursor: 0,
+      levelData: null, // current maze, entities, exploration, player pose
+      logs: []
+    };
+
+    // Active HUD interaction state (not required to persist mid-sentence, re-derived cleanly)
+    let activePrompt = null; // { type: 'gate'|'bonus', entityId: number, questionId: string, attemptsLeft: 3 }
+    let holdAction = null;
+    let keysDown = {};
+    let audioCtx = null;
+    let bannerTimer = null;
+
+    // Renderer state
+    let useWebGL = true;
+    let threeState = null;
+    let rayFallbackCanvas = null;
+    let rayFallbackCtx = null;
+    let animFrameId = null;
+    let lastFrameTime = performance.now();
+
+    // =========================================================================
+    // 4. AUDIO SYNTHESIS (Web Audio API - zero external files)
+    // =========================================================================
+    function playSfx(kind) {
+      if (appState.muted) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === `suspended`) {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (kind === `unlock`) {
+          osc.type = `triangle`;
+          osc.frequency.setValueAtTime(330, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.14);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        } else if (kind === `bonus`) {
+          osc.type = `sine`;
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (kind === `miss`) {
+          osc.type = `sawtooth`;
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } else if (kind === `portal`) {
+          osc.type = `sine`;
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(1040, now + 0.42);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        } else if (kind === `survey`) {
+          osc.type = `triangle`;
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.09);
+          osc.frequency.setValueAtTime(659.25, now + 0.18);
+          osc.frequency.setValueAtTime(880, now + 0.27);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        }
+      } catch (_e) {
+        // Ignore audio errors in restricted contexts
+      }
+    }
+
+    // =========================================================================
+    // 5. QUESTION DECK MANAGEMENT
+    // =========================================================================
+    function createShuffledQuestionOrder() {
+      const ids = QUESTION_BANK.map(q => q.id);
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = ids[i];
+        ids[i] = ids[j];
+        ids[j] = tmp;
+      }
+      return ids;
+    }
+
+    function drawNextQuestionId(excludeId) {
+      if (!appState.questionOrder || appState.questionOrder.length === 0) {
+        appState.questionOrder = createShuffledQuestionOrder();
+        appState.questionCursor = 0;
+      }
+      if (appState.questionCursor >= appState.questionOrder.length) {
+        appState.questionOrder = createShuffledQuestionOrder();
+        appState.questionCursor = 0;
+      }
+      let qid = appState.questionOrder[appState.questionCursor++];
+      if (excludeId && qid === excludeId && appState.questionOrder.length > 1) {
+        if (appState.questionCursor >= appState.questionOrder.length) {
+          appState.questionOrder = createShuffledQuestionOrder();
+          appState.questionCursor = 0;
+        }
+        qid = appState.questionOrder[appState.questionCursor++];
+      }
+      return qid;
+    }
+
+    function getQuestionById(qid) {
+      return QUESTION_BANK.find(q => q.id === qid) || QUESTION_BANK[0];
+    }
+
+    function normalizeAnswer(str) {
+      return String(str || ``)
+        .trim()
+        .toLowerCase()
+        .replace(/[.!?,;]+$/g, ``)
+        .replace(/\s+/g, ` `);
+    }
+
+    // =========================================================================
+    // 6. MAZE GENERATOR (Guaranteed solvable, un-bypassable Gates, braided loops)
+    // =========================================================================
+    function generateLevelData(levelIdx) {
+      const spec = LEVEL_SPECS[levelIdx];
+      const N = spec.gridSize;
+      // Retry loop ensures long main path with sufficient straight gate segments
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const grid = Array.from({ length: N }, () => Array(N).fill(1));
+        // Randomized Recursive Backtracker on odd coordinates
+        const stack = [[1, 1]];
+        grid[1][1] = 0;
+
+        while (stack.length > 0) {
+          const [r, c] = stack[stack.length - 1];
+          const dirs = [
+            [-2, 0],
+            [2, 0],
+            [0, -2],
+            [0, 2]
+          ];
+          // Shuffle dirs
+          for (let i = dirs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = dirs[i];
+            dirs[i] = dirs[j];
+            dirs[j] = tmp;
+          }
+          let carved = false;
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr > 0 && nr < N - 1 && nc > 0 && nc < N - 1 && grid[nr][nc] === 1) {
+              grid[r + dr / 2][c + dc / 2] = 0;
+              grid[nr][nc] = 0;
+              stack.push([nr, nc]);
+              carved = true;
+              break;
+            }
+          }
+          if (!carved) stack.pop();
+        }
+
+        // BFS from (1,1) to find farthest cell for Portal
+        const dist = Array.from({ length: N }, () => Array(N).fill(-1));
+        const parent = Array.from({ length: N }, () => Array(N).fill(null));
+        const queue = [[1, 1]];
+        dist[1][1] = 0;
+        let portalPos = [N - 2, N - 2];
+        let maxD = -1;
+
+        for (let qi = 0; qi < queue.length; qi++) {
+          const [r, c] = queue[qi];
+          if (dist[r][c] > maxD) {
+            maxD = dist[r][c];
+            portalPos = [r, c];
+          }
+          const neighbors = [
+            [r - 1, c],
+            [r + 1, c],
+            [r, c - 1],
+            [r, c + 1]
+          ];
+          for (const [nr, nc] of neighbors) {
+            if (nr >= 1 && nr < N - 1 && nc >= 1 && nc < N - 1 && grid[nr][nc] === 0 && dist[nr][nc] === -1) {
+              dist[nr][nc] = dist[r][c] + 1;
+              parent[nr][nc] = [r, c];
+              queue.push([nr, nc]);
+            }
+          }
+        }
+
+        // Reconstruct main solution path from (1,1) to portalPos
+        const mainPath = [];
+        let cur = portalPos;
+        while (cur) {
+          mainPath.push(cur);
+          cur = parent[cur[0]][cur[1]];
+        }
+        mainPath.reverse();
+
+        // Find candidate straight corridor cells along mainPath (walls on opposite sides, not too close to start/portal)
+        const gateCandidates = [];
+        for (let i = 2; i < mainPath.length - 2; i++) {
+          const [r, c] = mainPath[i];
+          const horizCorridor = grid[r - 1][c] === 1 && grid[r + 1][c] === 1 && grid[r][c - 1] === 0 && grid[r][c + 1] === 0;
+          const vertCorridor = grid[r][c - 1] === 1 && grid[r][c + 1] === 1 && grid[r - 1][c] === 0 && grid[r + 1][c] === 0;
+          if (horizCorridor || vertCorridor) {
+            gateCandidates.push({
+              pathIdx: i,
+              r,
+              c,
+              orientation: horizCorridor ? `ns` : `ew`
+            });
+          }
+        }
+
+        if (gateCandidates.length < spec.gates && attempt < 24) {
+          continue;
+        }
+
+        // Pick spec.gates evenly spaced along gateCandidates (keeping min spacing >= 2 cells)
+        const chosenGates = [];
+        const targetCount = Math.min(spec.gates, gateCandidates.length);
+        for (let g = 0; g < targetCount; g++) {
+          const idealIdx = Math.floor(((g + 1) / (targetCount + 1)) * gateCandidates.length);
+          let pick = gateCandidates[Math.min(gateCandidates.length - 1, idealIdx)];
+          // Avoid immediate adjacency to previously picked gate
+          if (chosenGates.length > 0) {
+            const prev = chosenGates[chosenGates.length - 1];
+            const idxStart = gateCandidates.indexOf(pick);
+            for (let k = idxStart; k < gateCandidates.length; k++) {
+              const cand = gateCandidates[k];
+              if (Math.abs(cand.r - prev.r) + Math.abs(cand.c - prev.c) >= 2) {
+                pick = cand;
+                break;
+              }
+            }
+          }
+          if (!chosenGates.some(x => x.r === pick.r && x.c === pick.c)) {
+            chosenGates.push(pick);
+          }
+        }
+
+        if (chosenGates.length < spec.gates && attempt < 24) {
+          continue;
+        }
+
+        // Assign region IDs with gates treated as closed barriers so extra loops NEVER bypass gates
+        const gateSet = new Set(chosenGates.map(g => `${g.r},${g.c}`));
+        const region = Array.from({ length: N }, () => Array(N).fill(-1));
+        let regionCounter = 0;
+        for (let r = 1; r < N - 1; r++) {
+          for (let c = 1; c < N - 1; c++) {
+            if (grid[r][c] === 0 && !gateSet.has(`${r},${c}`) && region[r][c] === -1) {
+              const rq = [[r, c]];
+              region[r][c] = regionCounter;
+              for (let i = 0; i < rq.length; i++) {
+                const [cr, cc] = rq[i];
+                for (const [nr, nc] of [[cr - 1, cc], [cr + 1, cc], [cr, cc - 1], [cr, cc + 1]]) {
+                  if (grid[nr]?.[nc] === 0 && !gateSet.has(`${nr},${nc}`) && region[nr][nc] === -1) {
+                    region[nr][nc] = regionCounter;
+                    rq.push([nr, nc]);
+                  }
+                }
+              }
+              regionCounter++;
+            }
+          }
+        }
+
+        // Add controlled extra corridor loops within the SAME gate region for higher levels
+        let loopsAdded = 0;
+        const interiorWalls = [];
+        for (let r = 2; r < N - 2; r++) {
+          for (let c = 2; c < N - 2; c++) {
+            if (grid[r][c] === 1) {
+              if (grid[r - 1][c] === 0 && grid[r + 1][c] === 0 && grid[r][c - 1] === 1 && grid[r][c + 1] === 1) {
+                if (region[r - 1][c] !== -1 && region[r - 1][c] === region[r + 1][c]) {
+                  interiorWalls.push([r, c, region[r - 1][c]]);
+                }
+              } else if (grid[r][c - 1] === 0 && grid[r][c + 1] === 0 && grid[r - 1][c] === 1 && grid[r + 1][c] === 1) {
+                if (region[r][c - 1] !== -1 && region[r][c - 1] === region[r][c + 1]) {
+                  interiorWalls.push([r, c, region[r][c - 1]]);
+                }
+              }
+            }
+          }
+        }
+        for (let i = interiorWalls.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = interiorWalls[i];
+          interiorWalls[i] = interiorWalls[j];
+          interiorWalls[j] = tmp;
+        }
+        for (const [wr, wc, regId] of interiorWalls) {
+          if (loopsAdded >= spec.extraLoops) break;
+          // Ensure we don't knock down a wall adjacent to any gate so gates stay framed cleanly
+          const adjGate = chosenGates.some(g => Math.abs(g.r - wr) + Math.abs(g.c - wc) <= 1);
+          if (!adjGate) {
+            grid[wr][wc] = 0;
+            region[wr][wc] = regId;
+            loopsAdded++;
+          }
+        }
+
+        // Collect side-branch cells (walkable, NOT on mainPath, NOT start/portal/gate) for Bonus pickups
+        const mainSet = new Set(mainPath.map(([r, c]) => `${r},${c}`));
+        const deadEnds = [];
+        const offPathCells = [];
+        for (let r = 1; r < N - 1; r++) {
+          for (let c = 1; c < N - 1; c++) {
+            if (grid[r][c] === 0 && !mainSet.has(`${r},${c}`) && !gateSet.has(`${r},${c}`) && !(r === 1 && c === 1)) {
+              let exits = 0;
+              if (grid[r - 1][c] === 0) exits++;
+              if (grid[r + 1][c] === 0) exits++;
+              if (grid[r][c - 1] === 0) exits++;
+              if (grid[r][c + 1] === 0) exits++;
+              if (exits === 1) deadEnds.push([r, c]);
+              else offPathCells.push([r, c]);
+            }
+          }
+        }
+
+        // Shuffle deadEnds and offPathCells, prioritizing dead ends so bonuses reward exploration
+        for (const arr of [deadEnds, offPathCells]) {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+          }
+        }
+        const bonusPool = [...deadEnds, ...offPathCells];
+        const chosenBonuses = [];
+        for (const [br, bc] of bonusPool) {
+          if (chosenBonuses.length >= spec.bonuses) break;
+          // Keep at least 2 cells apart from other bonuses
+          if (!chosenBonuses.some(b => Math.abs(b.r - br) + Math.abs(b.c - bc) < 2)) {
+            chosenBonuses.push({ r: br, c: bc });
+          }
+        }
+        // Fallback if needed
+        if (chosenBonuses.length < spec.bonuses) {
+          for (let r = 1; r < N - 1; r++) {
+            for (let c = 1; c < N - 1; c++) {
+              if (chosenBonuses.length >= spec.bonuses) break;
+              if (
+                grid[r][c] === 0 &&
+                !gateSet.has(`${r},${c}`) &&
+                !(r === 1 && c === 1) &&
+                !(r === portalPos[0] && c === portalPos[1]) &&
+                !chosenBonuses.some(b => b.r === r && b.c === c)
+              ) {
+                chosenBonuses.push({ r, c });
+              }
+            }
+          }
+        }
+
+        // Determine initial player yaw facing into the open corridor from (1,1)
+        let startYaw = 0;
+        if (grid[1][2] === 0) startYaw = -Math.PI / 2; // East (+X)
+        else if (grid[2][1] === 0) startYaw = Math.PI; // South (+Z)
+
+        // Build Gate and Bonus entities with randomized questions
+        const gates = chosenGates.map((g, idx) => ({
+          id: idx,
+          r: g.r,
+          c: g.c,
+          orientation: g.orientation,
+          unlocked: false,
+          openAnim: 0,
+          questionId: drawNextQuestionId(null),
+          attemptsLeft: 3
+        }));
+
+        const bonuses = chosenBonuses.map((b, idx) => ({
+          id: idx,
+          r: b.r,
+          c: b.c,
+          status: `active`, // 'active' | 'collected' | 'lost'
+          questionId: drawNextQuestionId(null),
+          attemptsLeft: 3
+        }));
+
+        // Count total walkable cells
+        let totalWalkable = 0;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (grid[r][c] === 0) totalWalkable++;
+          }
+        }
+
+        const explored = Array.from({ length: N }, () => Array(N).fill(false));
+
+        return {
+          levelIndex: levelIdx,
+          gridSize: N,
+          grid,
+          explored,
+          totalWalkable,
+          exploredCount: 0,
+          fullMapBonusAwarded: false,
+          gates,
+          bonuses,
+          portal: { r: portalPos[0], c: portalPos[1] },
+          player: {
+            x: 1 * CELL_SIZE,
+            z: 1 * CELL_SIZE,
+            yaw: startYaw
+          }
+        };
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 7. EXPLORATION & FOG-OF-WAR REVEAL
+    // =========================================================================
+    function revealAroundPlayer() {
+      const ld = appState.levelData;
+      if (!ld) return;
+      const N = ld.gridSize;
+      const pr = Math.round(ld.player.z / CELL_SIZE);
+      const pc = Math.round(ld.player.x / CELL_SIZE);
+
+      // Reveal current cell + immediate 1-step neighbors + 2-tile corridor line-of-sight
+      const toReveal = [[pr, pc]];
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of dirs) {
+        const r1 = pr + dr;
+        const c1 = pc + dc;
+        if (r1 >= 0 && r1 < N && c1 >= 0 && c1 < N) {
+          toReveal.push([r1, c1]);
+          if (ld.grid[r1][c1] === 0) {
+            // Look 1 extra step down open corridors unless blocked by a locked gate
+            const lockedHere = ld.gates.some(g => g.r === r1 && g.c === c1 && !g.unlocked);
+            const r2 = r1 + dr;
+            const c2 = c1 + dc;
+            if (!lockedHere && r2 >= 0 && r2 < N && c2 >= 0 && c2 < N) {
+              toReveal.push([r2, c2]);
+            }
+          }
+        }
+      }
+      // Also reveal diagonal wall corners immediately around player for clean map outlines
+      for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+        const nr = pr + dr;
+        const nc = pc + dc;
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && ld.grid[nr][nc] === 1) {
+          toReveal.push([nr, nc]);
+        }
+      }
+
+      let newlyUncovered = false;
+      for (const [rr, cc] of toReveal) {
+        if (!ld.explored[rr][cc]) {
+          ld.explored[rr][cc] = true;
+          newlyUncovered = true;
+          if (ld.grid[rr][cc] === 0) {
+            ld.exploredCount++;
+          }
+        }
+      }
+
+      if (newlyUncovered && ld.exploredCount >= ld.totalWalkable && !ld.fullMapBonusAwarded) {
+        ld.fullMapBonusAwarded = true;
+        appState.score += 500;
+        appState.totalSurveysCompleted += 1;
+        playSfx(`survey`);
+        showViewportBanner(`100% MAP SURVEYED! +500 BONUS POINTS`);
+        addLog(`Full 100% survey of Sector ${ld.levelIndex + 1} complete (+500 pts)!`, `is-good`);
+        saveState();
+      }
+    }
+
+    // =========================================================================
+    // 8. PROCEDURAL TEXTURES FOR WINDOWS 3D MAZE -> INDUSTRIAL PROGRESSION
+    // =========================================================================
+    function createProceduralTexture(kind, spec) {
+      const canvas = document.createElement(`canvas`);
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext(`2d`);
+      const S = 256;
+
+      if (kind === `wall`) {
+        ctx.fillStyle = spec.wallHex;
+        ctx.fillRect(0, 0, S, S);
+
+        if (spec.styleType === `masonry`) {
+          // Classic Windows 95 running-bond red brick
+          ctx.fillStyle = `#8b3622`;
+          ctx.fillRect(0, 0, S, S);
+          const rows = 8;
+          const bh = S / rows;
+          const bw = 64;
+          for (let r = 0; r < rows; r++) {
+            const offset = (r % 2) * (bw / 2);
+            for (let x = -bw; x < S + bw; x += bw) {
+              const shade = ((r * 7 + x) % 3) * 8;
+              ctx.fillStyle = `rgb(${145 + shade}, ${62 + Math.floor(shade / 2)}, ${42})`;
+              ctx.fillRect(x + offset + 2, r * bh + 2, bw - 4, bh - 4);
+              ctx.fillStyle = `rgba(255, 220, 190, 0.12)`;
+              ctx.fillRect(x + offset + 2, r * bh + 2, bw - 4, 3);
+            }
+          }
+          // Mortar lines
+          ctx.strokeStyle = `#bfb5a8`;
+          ctx.lineWidth = 3;
+          for (let r = 0; r <= rows; r++) {
+            ctx.beginPath();
+            ctx.moveTo(0, r * bh);
+            ctx.lineTo(S, r * bh);
+            ctx.stroke();
+          }
+        } else if (spec.styleType === `foundry`) {
+          // Dark timber & bronze riveted straps
+          ctx.fillStyle = `#4b372c`;
+          ctx.fillRect(0, 0, S, S);
+          for (let x = 0; x < S; x += 32) {
+            ctx.fillStyle = x % 64 === 0 ? `#594235` : `#433127`;
+            ctx.fillRect(x, 0, 30, S);
+          }
+          // Brass horizontal bands & rivets
+          ctx.fillStyle = `#a87a38`;
+          ctx.fillRect(0, 18, S, 18);
+          ctx.fillRect(0, S - 36, S, 18);
+          ctx.fillStyle = `#e3b566`;
+          for (let x = 16; x < S; x += 32) {
+            ctx.beginPath(); ctx.arc(x, 27, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x, S - 27, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (spec.styleType === `steel`) {
+          // Machined steel bulkhead with vertical ribs & vents
+          ctx.fillStyle = `#485566`;
+          ctx.fillRect(0, 0, S, S);
+          ctx.strokeStyle = `#2a3340`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(4, 4, S - 8, S - 8);
+          ctx.fillStyle = `#69798c`;
+          ctx.fillRect(10, 10, S - 20, 10);
+          ctx.fillRect(10, S - 20, S - 20, 10);
+          // Center inspection vent
+          ctx.fillStyle = `#232a34`;
+          ctx.fillRect(48, 68, S - 96, 120);
+          ctx.fillStyle = `#8ea0b5`;
+          for (let y = 80; y < 178; y += 16) {
+            ctx.fillRect(60, y, S - 120, 7);
+          }
+          // Corner bolts
+          ctx.fillStyle = `#b8c7d9`;
+          for (const [bx, by] of [[20, 34], [S - 20, 34], [20, S - 34], [S - 20, S - 34]]) {
+            ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (spec.styleType === `hazard`) {
+          // Heavy armor plating + yellow/black caution stripe dado + hydraulic pipes
+          ctx.fillStyle = `#323842`;
+          ctx.fillRect(0, 0, S, S);
+          // Pipes on top
+          ctx.fillStyle = `#525c6b`;
+          ctx.fillRect(0, 26, S, 16);
+          ctx.fillStyle = `#c2410c`;
+          ctx.fillRect(0, 52, S, 12);
+          // Armored center panel
+          ctx.fillStyle = `#404854`;
+          ctx.fillRect(14, 80, S - 28, 108);
+          ctx.strokeStyle = `#1b1f26`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(14, 80, S - 28, 108);
+          // Hazard stripe band near base
+          ctx.fillStyle = `#eab308`;
+          ctx.fillRect(0, S - 52, S, 36);
+          ctx.fillStyle = `#14161a`;
+          for (let x = -64; x < S + 64; x += 32) {
+            ctx.beginPath();
+            ctx.moveTo(x, S - 52);
+            ctx.lineTo(x + 16, S - 52);
+            ctx.lineTo(x + 38, S - 16);
+            ctx.lineTo(x + 22, S - 16);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          // Level 5: Cyber-Reactor Core titanium + glowing energy conduits
+          ctx.fillStyle = `#161a2e`;
+          ctx.fillRect(0, 0, S, S);
+          ctx.strokeStyle = `#2a3154`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(6, 6, S - 12, S - 12);
+          // Cooling fins
+          ctx.fillStyle = `#252c4a`;
+          for (let x = 28; x < S - 28; x += 24) {
+            ctx.fillRect(x, 24, 10, S - 48);
+          }
+          // Glowing cyan & magenta conduit pipes
+          ctx.fillStyle = `#00ffcc`;
+          ctx.fillRect(0, 64, S, 8);
+          ctx.fillStyle = `#ff2d78`;
+          ctx.fillRect(0, S - 72, S, 8);
+          // Reactor core node
+          ctx.fillStyle = `#0b0d1a`;
+          ctx.fillRect(88, 92, 80, 72);
+          ctx.strokeStyle = `#00ffcc`;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(88, 92, 80, 72);
+          ctx.fillStyle = `#00ffcc`;
+          ctx.beginPath();
+          ctx.arc(128, 128, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (kind === `floor`) {
+        ctx.fillStyle = spec.floorHex;
+        ctx.fillRect(0, 0, S, S);
+        if (spec.styleType === `masonry`) {
+          // Parquet wood tiles
+          for (let qy = 0; qy < 2; qy++) {
+            for (let qx = 0; qx < 2; qx++) {
+              const x0 = qx * 128;
+              const y0 = qy * 128;
+              ctx.fillStyle = (qx + qy) % 2 === 0 ? `#9a6c3e` : `#80572f`;
+              ctx.fillRect(x0, y0, 128, 128);
+              ctx.strokeStyle = `#593a1d`;
+              ctx.lineWidth = 3;
+              for (let k = 0; k < 128; k += 32) {
+                ctx.beginPath();
+                if ((qx + qy) % 2 === 0) {
+                  ctx.moveTo(x0, y0 + k); ctx.lineTo(x0 + 128, y0 + k);
+                } else {
+                  ctx.moveTo(x0 + k, y0); ctx.lineTo(x0 + k, y0 + 128);
+                }
+                ctx.stroke();
+              }
+            }
+          }
+        } else if (spec.styleType === `foundry` || spec.styleType === `steel`) {
+          // Industrial diamond / slate floor grid
+          ctx.strokeStyle = `rgba(255,255,255,0.1)`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(4, 4, S - 8, S - 8);
+          ctx.fillStyle = `rgba(255,255,255,0.08)`;
+          for (let y = 24; y < S; y += 32) {
+            for (let x = 24; x < S; x += 32) {
+              ctx.fillRect(x - 4, y - 2, 8, 4);
+            }
+          }
+        } else {
+          // Hazard / Reactor metal deck grid
+          ctx.strokeStyle = spec.styleType === `reactor` ? `rgba(0, 255, 204, 0.25)` : `rgba(234, 179, 8, 0.22)`;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(2, 2, S - 4, S - 4);
+          ctx.fillStyle = `rgba(0, 0, 0, 0.35)`;
+          for (let y = 16; y < S - 16; y += 32) {
+            for (let x = 16; x < S - 16; x += 32) {
+              ctx.fillRect(x, y, 20, 20);
+            }
+          }
+        }
+      } else if (kind === `ceiling`) {
+        ctx.fillStyle = spec.ceilHex;
+        ctx.fillRect(0, 0, S, S);
+        if (spec.styleType === `masonry`) {
+          // Classic Windows 95 office acoustic ceiling tiles
+          ctx.strokeStyle = `#a8a298`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(0, 0, S / 2, S / 2);
+          ctx.strokeRect(S / 2, 0, S / 2, S / 2);
+          ctx.strokeRect(0, S / 2, S / 2, S / 2);
+          ctx.strokeRect(S / 2, S / 2, S / 2, S / 2);
+          ctx.fillStyle = `rgba(90,85,80,0.22)`;
+          for (let i = 0; i < 65; i++) {
+            const dx = (i * 47) % S;
+            const dy = (i * 83) % S;
+            ctx.fillRect(dx, dy, 3, 3);
+          }
+        } else {
+          ctx.strokeStyle = `rgba(255,255,255,0.12)`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(6, 6, S - 12, S - 12);
+          ctx.fillStyle = spec.styleType === `reactor` ? `rgba(0,255,204,0.18)` : `rgba(255,255,255,0.06)`;
+          ctx.fillRect(40, 114, S - 80, 28);
+        }
+      } else if (kind === `gate`) {
+        ctx.fillStyle = `#1b1b2b`;
+        ctx.fillRect(0, 0, S, S);
+        ctx.strokeStyle = `#ff2d78`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(8, 8, S - 16, S - 16);
+        // Mechanical blast door ribs
+        ctx.fillStyle = `#2a2a42`;
+        for (let y = 32; y < S - 32; y += 36) {
+          ctx.fillRect(24, y, S - 48, 22);
+        }
+        // Center lock emblem
+        ctx.fillStyle = `#ff2d78`;
+        ctx.beginPath();
+        ctx.arc(128, 128, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `#0a0a12`;
+        ctx.fillRect(118, 118, 20, 20);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // =========================================================================
+    // 9. THREE.JS SCENE BUILDER + 2D RAYCASTER FALLBACK
+    // =========================================================================
+    function initRenderer() {
+      const container = document.getElementById(`maze-canvas-wrap`);
+      if (!container) return;
+
+      // Clean previous renderer if any
+      container.innerHTML = ``;
+
+      if (typeof THREE !== `undefined`) {
+        try {
+          const w = Math.max(container.clientWidth, 480);
+          const h = Math.max(container.clientHeight, 360);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: `high-performance` });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h);
+          container.appendChild(renderer.domElement);
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(68, w / h, 0.06, 48);
+          camera.rotation.order = `YXZ`;
+
+          threeState = {
+            renderer,
+            scene,
+            camera,
+            headlamp: null,
+            gateMeshes: [],
+            bonusMeshes: [],
+            portalGroup: null,
+            textures: []
+          };
+          useWebGL = true;
+          return;
+        } catch (_err) {
+          useWebGL = false;
+        }
+      } else {
+        useWebGL = false;
+      }
+
+      // Fallback 2D Textured Raycaster Canvas if WebGL unavailable
+      rayFallbackCanvas = document.createElement(`canvas`);
+      rayFallbackCanvas.width = 640;
+      rayFallbackCanvas.height = 400;
+      container.appendChild(rayFallbackCanvas);
+      rayFallbackCtx = rayFallbackCanvas.getContext(`2d`);
+    }
+
+    function buildLevel3DScene() {
+      const ld = appState.levelData;
+      const spec = LEVEL_SPECS[ld.levelIndex];
+      if (!useWebGL || !threeState) return;
+
+      const { scene, renderer } = threeState;
+      // Clear previous objects
+      while (scene.children.length > 0) {
+        const obj = scene.children[0];
+        scene.remove(obj);
+      }
+      for (const tex of threeState.textures) {
+        if (tex && tex.dispose) tex.dispose();
+      }
+      threeState.textures = [];
+      threeState.gateMeshes = [];
+      threeState.bonusMeshes = [];
+      threeState.portalGroup = null;
+
+      scene.background = new THREE.Color(spec.fogHex);
+      scene.fog = new THREE.FogExp2(spec.fogHex, 0.085);
+
+      // Lighting
+      const amb = new THREE.AmbientLight(spec.ambientHex, 1.35);
+      scene.add(amb);
+
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e1b2e, 0.8);
+      scene.add(hemi);
+
+      const headlamp = new THREE.PointLight(0xfff5e8, 2.2, 13.5, 1.3);
+      scene.add(headlamp);
+      threeState.headlamp = headlamp;
+
+      const N = ld.gridSize;
+      const wallTex = createProceduralTexture(`wall`, spec);
+      const floorTex = createProceduralTexture(`floor`, spec);
+      const ceilTex = createProceduralTexture(`ceiling`, spec);
+      const gateTex = createProceduralTexture(`gate`, spec);
+
+      floorTex.repeat.set(N, N);
+      ceilTex.repeat.set(N, N);
+      threeState.textures.push(wallTex, floorTex, ceilTex, gateTex);
+
+      // Floor plane
+      const floorGeo = new THREE.PlaneGeometry(N * CELL_SIZE, N * CELL_SIZE);
+      const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85, metalness: 0.12 });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.set(((N - 1) * CELL_SIZE) / 2, 0, ((N - 1) * CELL_SIZE) / 2);
+      scene.add(floorMesh);
+
+      // Ceiling plane
+      const ceilGeo = new THREE.PlaneGeometry(N * CELL_SIZE, N * CELL_SIZE);
+      const ceilMat = new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.9, metalness: 0.05 });
+      const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
+      ceilMesh.rotation.x = Math.PI / 2;
+      ceilMesh.position.set(((N - 1) * CELL_SIZE) / 2, WALL_HEIGHT, ((N - 1) * CELL_SIZE) / 2);
+      scene.add(ceilMesh);
+
+      // Wall cubes via InstancedMesh for rock-solid 60fps
+      const wallPositions = [];
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (ld.grid[r][c] === 1) {
+            wallPositions.push([c * CELL_SIZE, WALL_HEIGHT / 2, r * CELL_SIZE]);
+          }
+        }
+      }
+      const wallGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, CELL_SIZE);
+      const wallMat = new THREE.MeshStandardMaterial({
+        map: wallTex,
+        roughness: ld.levelIndex >= 2 ? 0.52 : 0.85,
+        metalness: ld.levelIndex >= 2 ? 0.35 : 0.05
+      });
+      const wallInst = new THREE.InstancedMesh(wallGeo, wallMat, wallPositions.length);
+      const dummy = new THREE.Object3D();
+      wallPositions.forEach(([wx, wy, wz], idx) => {
+        dummy.position.set(wx, wy, wz);
+        dummy.updateMatrix();
+        wallInst.setMatrixAt(idx, dummy.matrix);
+      });
+      wallInst.instanceMatrix.needsUpdate = true;
+      scene.add(wallInst);
+
+      // 3D Gates
+      const gateGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, 0.24);
+      const stripGeo = new THREE.BoxGeometry(CELL_SIZE * 0.72, 0.1, 0.3);
+      ld.gates.forEach((gate) => {
+        const gGroup = new THREE.Group();
+        const doorMat = new THREE.MeshStandardMaterial({
+          map: gateTex,
+          roughness: 0.4,
+          metalness: 0.55
+        });
+        const doorMesh = new THREE.Mesh(gateGeo, doorMat);
+        gGroup.add(doorMesh);
+
+        const stripMat = new THREE.MeshBasicMaterial({
+          color: gate.unlocked ? 0x00ffcc : 0xff2d78
+        });
+        const stripMesh = new THREE.Mesh(stripGeo, stripMat);
+        stripMesh.position.y = 0.42;
+        gGroup.add(stripMesh);
+
+        const baseY = WALL_HEIGHT / 2 + (gate.unlocked ? 1.82 : 0);
+        gGroup.position.set(gate.c * CELL_SIZE, baseY, gate.r * CELL_SIZE);
+        if (gate.orientation === `ns`) {
+          gGroup.rotation.y = Math.PI / 2;
+        }
+        scene.add(gGroup);
+        threeState.gateMeshes.push({ gateId: gate.id, group: gGroup, stripMat });
+      });
+
+      // 3D Bonus Polyhedrons (classic Windows 3D Maze floating solids)
+      const polyGeo = new THREE.IcosahedronGeometry(0.3, 0);
+      const ringGeo = new THREE.TorusGeometry(0.42, 0.025, 8, 24);
+      ld.bonuses.forEach((bonus) => {
+        const bGroup = new THREE.Group();
+        const polyMat = new THREE.MeshStandardMaterial({
+          color: 0x00ffcc,
+          emissive: 0x008866,
+          emissiveIntensity: 0.75,
+          roughness: 0.2,
+          metalness: 0.7
+        });
+        const poly = new THREE.Mesh(polyGeo, polyMat);
+        bGroup.add(poly);
+
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe04a });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        bGroup.add(ring);
+
+        bGroup.position.set(bonus.c * CELL_SIZE, 1.0, bonus.r * CELL_SIZE);
+        bGroup.visible = bonus.status === `active`;
+        scene.add(bGroup);
+        threeState.bonusMeshes.push({ bonusId: bonus.id, group: bGroup, poly, ring });
+      });
+
+      // 3D Exit Portal
+      const pGroup = new THREE.Group();
+      const outerRingGeo = new THREE.TorusGeometry(0.68, 0.06, 12, 36);
+      const outerRingMat = new THREE.MeshBasicMaterial({ color: 0xb388ff });
+      const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+      pGroup.add(outerRing);
+
+      const innerRingGeo = new THREE.TorusGeometry(0.46, 0.04, 10, 32);
+      const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+      const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
+      pGroup.add(innerRing);
+
+      const coreGeo = new THREE.CircleGeometry(0.62, 32);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xff2d78,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide
+      });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      pGroup.add(core);
+
+      const portalLight = new THREE.PointLight(0xb388ff, 2.0, 7.5);
+      pGroup.add(portalLight);
+
+      pGroup.position.set(ld.portal.c * CELL_SIZE, 1.0, ld.portal.r * CELL_SIZE);
+      scene.add(pGroup);
+      threeState.portalGroup = { group: pGroup, outerRing, innerRing, core };
+
+      syncCameraSize(renderer, threeState.camera);
+    }
+
+    function syncCameraSize(renderer, camera) {
+      const container = document.getElementById(`maze-canvas-wrap`);
+      if (!container || !renderer || !camera) return;
+      const w = Math.max(container.clientWidth, 300);
+      const h = Math.max(container.clientHeight, 260);
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    // 2D Raycaster Fallback Renderer (if WebGL is disabled in browser)
+    function renderFallbackRaycaster(nowSec) {
+      if (!rayFallbackCanvas || !rayFallbackCtx) return;
+      const ld = appState.levelData;
+      const spec = LEVEL_SPECS[ld.levelIndex];
+      const ctx = rayFallbackCtx;
+      const W = rayFallbackCanvas.width;
+      const H = rayFallbackCanvas.height;
+
+      // Ceiling & Floor
+      ctx.fillStyle = spec.ceilHex;
+      ctx.fillRect(0, 0, W, H / 2);
+      ctx.fillStyle = spec.floorHex;
+      ctx.fillRect(0, H / 2, W, H / 2);
+
+      const fov = Math.PI / 2.6;
+      const px = ld.player.x / CELL_SIZE;
+      const pz = ld.player.z / CELL_SIZE;
+      const dirX = -Math.sin(ld.player.yaw);
+      const dirZ = -Math.cos(ld.player.yaw);
+      const planeX = Math.cos(ld.player.yaw) * Math.tan(fov / 2);
+      const planeZ = -Math.sin(ld.player.yaw) * Math.tan(fov / 2);
+
+      const cols = 160;
+      const sliceW = W / cols;
+      const zBuffer = new Array(cols).fill(99);
+
+      for (let i = 0; i < cols; i++) {
+        const camX = (2 * i) / cols - 1;
+        const rayDX = dirX + planeX * camX;
+        const rayDZ = dirZ + planeZ * camX;
+
+        let mapX = Math.round(px);
+        let mapZ = Math.round(pz);
+        const deltaX = Math.abs(1 / (rayDX || 1e-6));
+        const deltaZ = Math.abs(1 / (rayDZ || 1e-6));
+
+        let stepX, stepZ, sideDistX, sideDistZ;
+        if (rayDX < 0) {
+          stepX = -1;
+          sideDistX = (px - (mapX - 0.5)) * deltaX;
+        } else {
+          stepX = 1;
+          sideDistX = (mapX + 0.5 - px) * deltaX;
+        }
+        if (rayDZ < 0) {
+          stepZ = -1;
+          sideDistZ = (pz - (mapZ - 0.5)) * deltaZ;
+        } else {
+          stepZ = 1;
+          sideDistZ = (mapZ + 0.5 - pz) * deltaZ;
+        }
+
+        let hitType = 0;
+        let side = 0;
+        for (let step = 0; step < 48; step++) {
+          if (sideDistX < sideDistZ) {
+            sideDistX += deltaX;
+            mapX += stepX;
+            side = 0;
+          } else {
+            sideDistZ += deltaZ;
+            mapZ += stepZ;
+            side = 1;
+          }
+          if (mapZ < 0 || mapZ >= ld.gridSize || mapX < 0 || mapX >= ld.gridSize) {
+            hitType = 1;
+            break;
+          }
+          if (ld.grid[mapZ][mapX] === 1) {
+            hitType = 1;
+            break;
+          }
+          const lockedGate = ld.gates.some(g => g.r === mapZ && g.c === mapX && !g.unlocked);
+          if (lockedGate) {
+            hitType = 2;
+            break;
+          }
+        }
+
+        const perpDist = Math.max(
+          0.1,
+          side === 0 ? sideDistX - deltaX : sideDistZ - deltaZ
+        );
+        zBuffer[i] = perpDist;
+        const lineH = Math.min(H * 2, H / perpDist);
+        const top = (H - lineH) / 2;
+
+        if (hitType === 2) {
+          ctx.fillStyle = `#ff2d78`;
+        } else {
+          ctx.fillStyle = side === 1 ? spec.trimHex : spec.wallHex;
+        }
+        ctx.globalAlpha = Math.max(0.2, 1 - perpDist / 12);
+        ctx.fillRect(i * sliceW, top, sliceW + 1, lineH);
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw Portal and active Bonus sprites in 2D projection
+      const sprites = [];
+      ld.bonuses.forEach(b => {
+        if (b.status === `active`) {
+          sprites.push({ x: b.c, z: b.r, color: `#00ffcc`, label: `B` });
+        }
+      });
+      sprites.push({ x: ld.portal.c, z: ld.portal.r, color: `#b388ff`, label: `PORTAL` });
+
+      sprites.forEach(sp => {
+        const sx = sp.x - px;
+        const sz = sp.z - pz;
+        const invDet = 1.0 / (planeX * dirZ - dirX * planeZ);
+        const tX = invDet * (dirZ * sx - dirX * sz);
+        const tY = invDet * (-planeZ * sx + planeX * sz);
+        if (tY <= 0.2) return;
+        const screenX = (W / 2) * (1 + tX / tY);
+        const size = Math.min(H * 0.7, (H / tY) * 0.45);
+        const sliceIdx = Math.floor(screenX / sliceW);
+        if (sliceIdx >= 0 && sliceIdx < cols && tY < zBuffer[sliceIdx]) {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(screenX, H / 2 + Math.sin(nowSec * 3) * 4, size * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. COLLISION, INTERACTION TRIGGERS & GAME LOOP
+    // =========================================================================
+    function isCellBlocked(r, c) {
+      const ld = appState.levelData;
+      if (!ld) return true;
+      if (r < 0 || r >= ld.gridSize || c < 0 || c >= ld.gridSize) return true;
+      if (ld.grid[r][c] === 1) return true;
+      return ld.gates.some(g => g.r === r && g.c === c && !g.unlocked);
+    }
+
+    function canStandAt(wx, wz) {
+      const offsets = [
+        [-PLAYER_RADIUS, -PLAYER_RADIUS],
+        [PLAYER_RADIUS, -PLAYER_RADIUS],
+        [-PLAYER_RADIUS, PLAYER_RADIUS],
+        [PLAYER_RADIUS, PLAYER_RADIUS]
+      ];
+      for (const [ox, oz] of offsets) {
+        const gr = Math.round((wz + oz) / CELL_SIZE);
+        const gc = Math.round((wx + ox) / CELL_SIZE);
+        if (isCellBlocked(gr, gc)) return false;
+      }
+      return true;
+    }
+
+    function stepMovement(dt) {
+      const ld = appState.levelData;
+      if (!ld || appState.gameWon) return;
+
+      // Determine active input (only move when user isn't typing into answer field)
+      const answerEl = document.getElementById(`answer-input`);
+      const typing = document.activeElement === answerEl;
+
+      let fwd = 0;
+      let turn = 0;
+      if (!typing) {
+        if (keysDown[`KeyW`] || keysDown[`ArrowUp`] || holdAction === `forward`) fwd += 1;
+        if (keysDown[`KeyS`] || keysDown[`ArrowDown`] || holdAction === `backward`) fwd -= 1;
+        if (keysDown[`KeyA`] || keysDown[`ArrowLeft`] || holdAction === `left`) turn += 1;
+        if (keysDown[`KeyD`] || keysDown[`ArrowRight`] || holdAction === `right`) turn -= 1;
+      }
+
+      if (turn !== 0) {
+        ld.player.yaw += turn * TURN_SPEED * dt;
+      }
+
+      if (fwd !== 0) {
+        const step = fwd * MOVE_SPEED * dt;
+        const dx = -Math.sin(ld.player.yaw) * step;
+        const dz = -Math.cos(ld.player.yaw) * step;
+
+        const candX = ld.player.x + dx;
+        const candZ = ld.player.z + dz;
+        let blockedByGate = false;
+
+        if (canStandAt(candX, ld.player.z)) {
+          ld.player.x = candX;
+        } else {
+          // Check if blocked specifically by a locked gate
+          const probeR = Math.round(ld.player.z / CELL_SIZE);
+          const probeC = Math.round((candX + Math.sign(dx) * PLAYER_RADIUS) / CELL_SIZE);
+          const hitGate = ld.gates.find(g => g.r === probeR && g.c === probeC && !g.unlocked);
+          if (hitGate) {
+            blockedByGate = true;
+            activateGatePrompt(hitGate, true);
+          }
+        }
+
+        if (canStandAt(ld.player.x, candZ)) {
+          ld.player.z = candZ;
+        } else {
+          const probeR = Math.round((candZ + Math.sign(dz) * PLAYER_RADIUS) / CELL_SIZE);
+          const probeC = Math.round(ld.player.x / CELL_SIZE);
+          const hitGate = ld.gates.find(g => g.r === probeR && g.c === probeC && !g.unlocked);
+          if (hitGate) {
+            blockedByGate = true;
+            activateGatePrompt(hitGate, true);
+          }
+        }
+
+        if (!blockedByGate) {
+          revealAroundPlayer();
+        }
+      }
+
+      checkProximityInteractions();
+    }
+
+    function checkProximityInteractions() {
+      const ld = appState.levelData;
+      if (!ld || appState.gameWon) return;
+
+      const px = ld.player.x;
+      const pz = ld.player.z;
+
+      // 1. Check Portal Arrival (immediate transport regardless of exploration percentage)
+      const portalX = ld.portal.c * CELL_SIZE;
+      const portalZ = ld.portal.r * CELL_SIZE;
+      const portalDist = Math.hypot(px - portalX, pz - portalZ);
+      if (portalDist < 0.78) {
+        handlePortalReached();
+        return;
+      }
+
+      // 2. Check nearest Locked Gate within engagement range
+      let nearestGate = null;
+      let nearestGateDist = 999;
+      for (const gate of ld.gates) {
+        if (gate.unlocked) continue;
+        const gx = gate.c * CELL_SIZE;
+        const gz = gate.r * CELL_SIZE;
+        const d = Math.hypot(px - gx, pz - gz);
+        if (d < 1.55 && d < nearestGateDist) {
+          nearestGateDist = d;
+          nearestGate = gate;
+        }
+      }
+
+      // 3. Check nearest Active Bonus within pickup range
+      let nearestBonus = null;
+      let nearestBonusDist = 999;
+      for (const bonus of ld.bonuses) {
+        if (bonus.status !== `active`) continue;
+        const bx = bonus.c * CELL_SIZE;
+        const bz = bonus.r * CELL_SIZE;
+        const d = Math.hypot(px - bx, pz - bz);
+        if (d < 1.05 && d < nearestBonusDist) {
+          nearestBonusDist = d;
+          nearestBonus = bonus;
+        }
+      }
+
+      const proxEl = document.getElementById(`vp-proximity`);
+      if (nearestGate) {
+        if (proxEl) proxEl.textContent = `Gate ${nearestGate.id + 1} Locked — Answer on HUD to pass`;
+        if (!activePrompt || activePrompt.type !== `gate` || activePrompt.entityId !== nearestGate.id) {
+          activateGatePrompt(nearestGate, false);
+        }
+      } else if (nearestBonus) {
+        if (proxEl) proxEl.textContent = `Bonus Crystal ${nearestBonus.id + 1} Detected — Optional 3-chance pickup`;
+        if (!activePrompt || activePrompt.type !== `bonus` || activePrompt.entityId !== nearestBonus.id) {
+          activateBonusPrompt(nearestBonus);
+        }
+      } else {
+        if (proxEl) {
+          const openCount = ld.gates.filter(g => g.unlocked).length;
+          if (openCount === ld.gates.length) {
+            proxEl.textContent = `All gates unlocked — reach the glowing Exit Portal!`;
+          } else {
+            proxEl.textContent = `Explore the corridor — locate Gates, Bonuses, and the Portal`;
+          }
+        }
+        // Clear bonus prompt automatically if player walked away from it
+        if (activePrompt && activePrompt.type === `bonus`) {
+          const b = ld.bonuses.find(x => x.id === activePrompt.entityId);
+          if (!b || Math.hypot(px - b.c * CELL_SIZE, pz - b.r * CELL_SIZE) > 1.75) {
+            clearActivePrompt();
+          }
+        } else if (activePrompt && activePrompt.type === `gate`) {
+          const g = ld.gates.find(x => x.id === activePrompt.entityId);
+          if (!g || g.unlocked || Math.hypot(px - g.c * CELL_SIZE, pz - g.r * CELL_SIZE) > 2.2) {
+            clearActivePrompt();
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. HUD QUESTION TERMINAL LOGIC (Gate & Bonus rules)
+    // =========================================================================
+    function activateGatePrompt(gate, shouldFocus) {
+      activePrompt = {
+        type: `gate`,
+        entityId: gate.id
+      };
+      renderQuestionHud();
+      if (shouldFocus) {
+        const input = document.getElementById(`answer-input`);
+        if (input && !input.disabled) input.focus();
+      }
+    }
+
+    function activateBonusPrompt(bonus) {
+      activePrompt = {
+        type: `bonus`,
+        entityId: bonus.id
+      };
+      renderQuestionHud();
+    }
+
+    function clearActivePrompt() {
+      activePrompt = null;
+      renderQuestionHud();
+    }
+
+    function dismissBonusPrompt() {
+      if (activePrompt && activePrompt.type === `bonus`) {
+        activePrompt = null;
+        renderQuestionHud();
+        const vp = document.getElementById(`maze-canvas-wrap`);
+        if (vp) vp.focus();
+      }
+    }
+
+    function renderQuestionHud(feedbackMsg, feedbackClass) {
+      const hud = document.getElementById(`question-hud`);
+      const typeBadge = document.getElementById(`q-type-badge`);
+      const topicBadge = document.getElementById(`q-topic-badge`);
+      const pipsEl = document.getElementById(`q-pips`);
+      const attemptsText = document.getElementById(`q-attempts-text`);
+      const promptEl = document.getElementById(`q-prompt`);
+      const inputEl = document.getElementById(`answer-input`);
+      const submitBtn = document.getElementById(`btn-submit-answer`);
+      const dismissBtn = document.getElementById(`btn-dismiss-bonus`);
+      const feedbackEl = document.getElementById(`q-feedback`);
+      const labelEl = document.getElementById(`answer-label`);
+
+      if (!hud || !typeBadge || !topicBadge || !pipsEl || !attemptsText || !promptEl || !inputEl || !submitBtn || !feedbackEl) return;
+
+      const ld = appState.levelData;
+      if (!activePrompt || !ld) {
+        hud.className = `neon-panel question-hud mode-idle`;
+        typeBadge.className = `badge-tag is-muted`;
+        typeBadge.textContent = `Scanner Standby`;
+        topicBadge.className = `badge-tag is-cyan`;
+        topicBadge.textContent = `1st Semester Review`;
+        pipsEl.innerHTML = `<span class="pip is-spent"></span><span class="pip is-spent"></span><span class="pip is-spent"></span>`;
+        attemptsText.textContent = `—`;
+        promptEl.innerHTML = `Navigate with <strong>W/A/S/D</strong> or <strong>Arrow Keys</strong>. Approach a locked <strong>Gate</strong> or floating <strong>Bonus Crystal</strong> to display its fill-in-the-blank science question.`;
+        inputEl.value = ``;
+        inputEl.disabled = true;
+        submitBtn.disabled = true;
+        if (dismissBtn) dismissBtn.style.display = `none`;
+        if (labelEl) labelEl.textContent = `Fill-in-the-blank answer`;
+        if (feedbackMsg) {
+          feedbackEl.textContent = feedbackMsg;
+          feedbackEl.className = `q-feedback ${feedbackClass || ``}`;
+        } else {
+          feedbackEl.textContent = `Sector ${ld ? ld.levelIndex + 1 : 1} active. Find the Gates, Bonuses, and Exit Portal.`;
+          feedbackEl.className = `q-feedback`;
+        }
+        return;
+      }
+
+      let entity = null;
+      if (activePrompt.type === `gate`) {
+        entity = ld.gates.find(g => g.id === activePrompt.entityId);
+      } else {
+        entity = ld.bonuses.find(b => b.id === activePrompt.entityId);
+      }
+      if (!entity) {
+        activePrompt = null;
+        renderQuestionHud();
+        return;
+      }
+
+      const q = getQuestionById(entity.questionId);
+      const isGate = activePrompt.type === `gate`;
+
+      hud.className = `neon-panel question-hud ${isGate ? `` : `mode-bonus`}`;
+      typeBadge.className = `badge-tag ${isGate ? `` : `is-cyan`}`;
+      typeBadge.textContent = isGate
+        ? `Gate ${entity.id + 1} · Mandatory`
+        : `Bonus ${entity.id + 1} · Optional`;
+      topicBadge.className = `badge-tag ${isGate ? `is-cyan` : `is-gold`}`;
+      topicBadge.textContent = q.topic;
+
+      // Render 3 attempt pips
+      let pipsHtml = ``;
+      for (let i = 0; i < 3; i++) {
+        pipsHtml += `<span class="pip ${i < entity.attemptsLeft ? `` : `is-spent`}"></span>`;
+      }
+      pipsEl.innerHTML = pipsHtml;
+      attemptsText.textContent = `${entity.attemptsLeft} / 3`;
+
+      // Highlight blank slot in prompt
+      const formattedPrompt = q.prompt.replace(`_____`, `<span class="blank-slot">_____</span>`);
+      promptEl.innerHTML = formattedPrompt;
+
+      inputEl.disabled = false;
+      submitBtn.disabled = false;
+      submitBtn.className = isGate ? `btn-neon` : `btn-cyan`;
+      if (dismissBtn) dismissBtn.style.display = isGate ? `none` : `inline-flex`;
+      if (labelEl) {
+        labelEl.textContent = isGate
+          ? `Unlock Gate ${entity.id + 1} (3 chances before question swap)`
+          : `Claim Bonus ${entity.id + 1} (3 chances — 0 pts if missed 3×)`;
+      }
+
+      if (feedbackMsg) {
+        feedbackEl.textContent = feedbackMsg;
+        feedbackEl.className = `q-feedback ${feedbackClass || ``}`;
+      } else {
+        feedbackEl.textContent = isGate
+          ? `Mandatory gate lock. Answer correctly to open the corridor.`
+          : `Optional bonus pickup (+150–200 pts). Missing 3 times forfeits this bonus.`;
+        feedbackEl.className = `q-feedback`;
+      }
+    }
+
+    function submitHudAnswer(ev) {
+      if (ev) ev.preventDefault();
+      if (!activePrompt || !appState.levelData) return;
+
+      const inputEl = document.getElementById(`answer-input`);
+      if (!inputEl) return;
+      const raw = inputEl.value;
+      const norm = normalizeAnswer(raw);
+      if (!norm) {
+        const feedbackEl = document.getElementById(`q-feedback`);
+        if (feedbackEl) {
+          feedbackEl.textContent = `Type an answer in the blank before submitting.`;
+          feedbackEl.className = `q-feedback is-warning`;
+        }
+        return;
+      }
+
+      const ld = appState.levelData;
+      const isGate = activePrompt.type === `gate`;
+      const entity = isGate
+        ? ld.gates.find(g => g.id === activePrompt.entityId)
+        : ld.bonuses.find(b => b.id === activePrompt.entityId);
+      if (!entity) return;
+
+      const q = getQuestionById(entity.questionId);
+      const isCorrect = q.answers.some(ans => normalizeAnswer(ans) === norm);
+
+      if (isCorrect) {
+        appState.totalSolved += 1;
+        appState.streak += 1;
+        const firstTryBonus = entity.attemptsLeft === 3 ? 50 : 0;
+
+        if (isGate) {
+          const pts = 100 + firstTryBonus;
+          appState.score += pts;
+          appState.totalGatesUnlocked += 1;
+          entity.unlocked = true;
+          playSfx(`unlock`);
+          showViewportBanner(`GATE ${entity.id + 1} UNLOCKED! +${pts} PTS`);
+          addLog(`Gate ${entity.id + 1} unlocked (${q.topic}: "${q.answers[0]}") +${pts} pts`, `is-good`);
+          activePrompt = null;
+          inputEl.value = ``;
+          revealAroundPlayer();
+          renderQuestionHud(`Correct! ${q.explanation} (+${pts} pts — Gate ${entity.id + 1} is now open!)`, `is-success`);
+        } else {
+          const pts = 150 + firstTryBonus;
+          appState.score += pts;
+          appState.totalBonusesClaimed += 1;
+          entity.status = `collected`;
+          playSfx(`bonus`);
+          showViewportBanner(`BONUS CRYSTAL CLAIMED! +${pts} PTS`);
+          addLog(`Bonus ${entity.id + 1} collected (${q.topic}: "${q.answers[0]}") +${pts} pts`, `is-good`);
+          activePrompt = null;
+          inputEl.value = ``;
+          renderQuestionHud(`Correct! ${q.explanation} (+${pts} Bonus pts!)`, `is-success`);
+        }
+
+        // Return keyboard focus smoothly to viewport so player can walk right through!
+        const vp = document.getElementById(`maze-canvas-wrap`);
+        if (vp) vp.focus();
+
+        updateTelemetryAndRail();
+        saveState();
+        return;
+      }
+
+      // Incorrect answer
+      appState.streak = 0;
+      entity.attemptsLeft -= 1;
+      inputEl.value = ``;
+      playSfx(`miss`);
+
+      if (entity.attemptsLeft > 0) {
+        renderQuestionHud(
+          `Not quite — ${entity.attemptsLeft} ${entity.attemptsLeft === 1 ? `chance` : `chances`} left. Hint: ${q.hint}`,
+          `is-warning`
+        );
+        inputEl.focus();
+      } else {
+        // Missed all 3 chances!
+        if (isGate) {
+          // Gate rule: Swap in a new question with fresh 3 chances until correct
+          const prevAnswer = q.answers[0];
+          const newQid = drawNextQuestionId(entity.questionId);
+          entity.questionId = newQid;
+          entity.attemptsLeft = 3;
+          addLog(`Gate ${entity.id + 1}: missed 3× (answer was "${prevAnswer}"). New question swapped in.`, `is-warn`);
+          renderQuestionHud(
+            `3 attempts used (answer was "${prevAnswer}"). New question loaded with 3 fresh chances!`,
+            `is-error`
+          );
+          inputEl.focus();
+        } else {
+          // Bonus rule: 0 points awarded & bonus opportunity permanently lost
+          entity.status = `lost`;
+          addLog(`Bonus ${entity.id + 1} lost after 3 misses (answer was "${q.answers[0]}"). 0 pts.`, `is-bad`);
+          showViewportBanner(`BONUS ${entity.id + 1} LOST (0 PTS)`);
+          activePrompt = null;
+          renderQuestionHud(
+            `3 misses on Bonus ${entity.id + 1} (answer was "${q.answers[0]}"). 0 points awarded — bonus permanently lost.`,
+            `is-error`
+          );
+          const vp = document.getElementById(`maze-canvas-wrap`);
+          if (vp) vp.focus();
+        }
+      }
+
+      updateTelemetryAndRail();
+      saveState();
+    }
+
+    // =========================================================================
+    // 12. PORTAL TRANSITION & LEVEL PROGRESSION
+    // =========================================================================
+    function handlePortalReached() {
+      const ld = appState.levelData;
+      if (!ld) return;
+
+      const pct = Math.round((ld.exploredCount / ld.totalWalkable) * 100);
+      playSfx(`portal`);
+      activePrompt = null;
+      keysDown = {};
+      holdAction = null;
+
+      if (appState.levelIndex < LEVEL_SPECS.length - 1) {
+        const prevLevel = appState.levelIndex + 1;
+        appState.levelIndex += 1;
+        const nextSpec = LEVEL_SPECS[appState.levelIndex];
+        appState.levelData = generateLevelData(appState.levelIndex);
+        revealAroundPlayer();
+        buildLevel3DScene();
+        addLog(`Entered Portal! Cleared Level ${prevLevel} (${pct}% charted) → Warped to Level ${nextSpec.level}: ${nextSpec.name}.`, `is-good`);
+        showViewportBanner(`WARPED TO LEVEL ${nextSpec.level}: ${nextSpec.name.toUpperCase()}`);
+        renderQuestionHud(`Entered Level ${nextSpec.level} (${nextSpec.gridSize}×${nextSpec.gridSize}) — ${nextSpec.gates} Gates & ${nextSpec.bonuses} Bonuses ahead!`, `is-success`);
+      } else {
+        // Completed Level 5!
+        appState.gameWon = true;
+        addLog(`Cleared Level 5 Portal (${pct}% charted) — All 5 Sectors Complete!`, `is-good`);
+        showViewportBanner(`ALL 5 SECTORS COMPLETE!`);
+        renderQuestionHud(`Victory! You cleared all 5 levels of the 3D Science Maze!`, `is-success`);
+        showVictoryPanel();
+      }
+
+      updateTelemetryAndRail();
+      saveState();
+    }
+
+    function showVictoryPanel() {
+      const panel = document.getElementById(`victory-panel`);
+      if (!panel) return;
+      panel.classList.add(`is-visible`);
+      const vicScore = document.getElementById(`vic-score`);
+      const vicGates = document.getElementById(`vic-gates`);
+      const vicBonuses = document.getElementById(`vic-bonuses`);
+      const vicSurveys = document.getElementById(`vic-surveys`);
+      if (vicScore) vicScore.textContent = appState.score.toLocaleString();
+      if (vicGates) vicGates.textContent = `${appState.totalGatesUnlocked} / 35`;
+      if (vicBonuses) vicBonuses.textContent = `${appState.totalBonusesClaimed} / 25`;
+      if (vicSurveys) vicSurveys.textContent = `${appState.totalSurveysCompleted} / 5`;
+    }
+
+    // =========================================================================
+    // 13. MINIMAP & HUD RENDERING
+    // =========================================================================
+    function renderMinimap() {
+      const canvas = document.getElementById(`minimap-canvas`);
+      const ld = appState.levelData;
+      if (!canvas || !ld) return;
+      const ctx = canvas.getContext(`2d`);
+      const N = ld.gridSize;
+      const W = canvas.width;
+      const H = canvas.height;
+      const cellPx = W / N;
+
+      ctx.fillStyle = `#0a0a12`;
+      ctx.fillRect(0, 0, W, H);
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const x = c * cellPx;
+          const y = r * cellPx;
+          if (!ld.explored[r][c]) {
+            ctx.fillStyle = `#0d0d18`;
+            ctx.fillRect(x, y, cellPx, cellPx);
+            // Tiny fog dot
+            ctx.fillStyle = `#221d33`;
+            ctx.fillRect(x + cellPx * 0.42, y + cellPx * 0.42, Math.max(1, cellPx * 0.16), Math.max(1, cellPx * 0.16));
+            continue;
+          }
+
+          if (ld.grid[r][c] === 1) {
+            ctx.fillStyle = LEVEL_SPECS[ld.levelIndex].wallHex;
+            ctx.fillRect(x, y, cellPx + 0.4, cellPx + 0.4);
+          } else {
+            ctx.fillStyle = `#1d1d30`;
+            ctx.fillRect(x, y, cellPx + 0.4, cellPx + 0.4);
+          }
+        }
+      }
+
+      // Draw explored Gates
+      for (const gate of ld.gates) {
+        if (!ld.explored[gate.r][gate.c]) continue;
+        const x = gate.c * cellPx;
+        const y = gate.r * cellPx;
+        ctx.fillStyle = gate.unlocked ? `#00ffcc` : `#ff2d78`;
+        if (gate.orientation === `ns`) {
+          ctx.fillRect(x + cellPx * 0.3, y + 1, cellPx * 0.4, cellPx - 2);
+        } else {
+          ctx.fillRect(x + 1, y + cellPx * 0.3, cellPx - 2, cellPx * 0.4);
+        }
+      }
+
+      // Draw explored Bonuses
+      for (const bonus of ld.bonuses) {
+        if (!ld.explored[bonus.r][bonus.c]) continue;
+        const cx = (bonus.c + 0.5) * cellPx;
+        const cy = (bonus.r + 0.5) * cellPx;
+        const rad = Math.max(2.5, cellPx * 0.32);
+        if (bonus.status === `active`) {
+          ctx.fillStyle = `#ffe04a`;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - rad);
+          ctx.lineTo(cx + rad, cy);
+          ctx.lineTo(cx, cy + rad);
+          ctx.lineTo(cx - rad, cy);
+          ctx.closePath();
+          ctx.fill();
+        } else if (bonus.status === `collected`) {
+          ctx.fillStyle = `#00e6a0`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = `#5a5068`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - rad * 0.6, cy - rad * 0.6);
+          ctx.lineTo(cx + rad * 0.6, cy + rad * 0.6);
+          ctx.moveTo(cx + rad * 0.6, cy - rad * 0.6);
+          ctx.lineTo(cx - rad * 0.6, cy + rad * 0.6);
+          ctx.stroke();
+        }
+      }
+
+      // Draw explored Exit Portal
+      if (ld.explored[ld.portal.r][ld.portal.c]) {
+        const px = (ld.portal.c + 0.5) * cellPx;
+        const py = (ld.portal.r + 0.5) * cellPx;
+        ctx.fillStyle = `#b388ff`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(3, cellPx * 0.38), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `#00ffcc`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Draw Player directional arrow
+      const pGridX = (ld.player.x / CELL_SIZE + 0.5) * cellPx;
+      const pGridY = (ld.player.z / CELL_SIZE + 0.5) * cellPx;
+      const fx = -Math.sin(ld.player.yaw);
+      const fy = -Math.cos(ld.player.yaw);
+      const rx = -fy;
+      const ry = fx;
+      const sz = Math.max(4, cellPx * 0.42);
+
+      ctx.fillStyle = `#e8e0f0`;
+      ctx.strokeStyle = `#00ffcc`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pGridX + fx * sz, pGridY + fy * sz);
+      ctx.lineTo(pGridX - fx * sz * 0.6 + rx * sz * 0.65, pGridY - fy * sz * 0.6 + ry * sz * 0.65);
+      ctx.lineTo(pGridX - fx * sz * 0.6 - rx * sz * 0.65, pGridY - fy * sz * 0.6 - ry * sz * 0.65);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function getCompassDirection(yaw) {
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      if (Math.abs(fx) >= Math.abs(fz)) {
+        return fx >= 0 ? `EAST` : `WEST`;
+      }
+      return fz >= 0 ? `SOUTH` : `NORTH`;
+    }
+
+    function updateTelemetryAndRail() {
+      const ld = appState.levelData;
+      if (!ld) return;
+      const spec = LEVEL_SPECS[ld.levelIndex];
+
+      const openGates = ld.gates.filter(g => g.unlocked).length;
+      const collectedBonuses = ld.bonuses.filter(b => b.status === `collected`).length;
+      const lostBonuses = ld.bonuses.filter(b => b.status === `lost`).length;
+      const pct = Math.min(100, Math.round((ld.exploredCount / ld.totalWalkable) * 100));
+
+      const kpiLevel = document.getElementById(`kpi-level`);
+      const kpiTheme = document.getElementById(`kpi-theme`);
+      const kpiScore = document.getElementById(`kpi-score`);
+      const kpiAcc = document.getElementById(`kpi-accuracy`);
+      const kpiGates = document.getElementById(`kpi-gates`);
+      const kpiBonuses = document.getElementById(`kpi-bonuses`);
+      const kpiExplored = document.getElementById(`kpi-explored`);
+      const kpiSurvey = document.getElementById(`kpi-survey-bonus`);
+
+      if (kpiLevel) kpiLevel.textContent = `${spec.level} / 5`;
+      if (kpiTheme) kpiTheme.textContent = `${spec.name} (${spec.gridSize}×${spec.gridSize})`;
+      if (kpiScore) kpiScore.textContent = appState.score.toLocaleString();
+      if (kpiAcc) kpiAcc.textContent = `${appState.totalSolved} solved · ${appState.streak} streak`;
+      if (kpiGates) kpiGates.textContent = `${openGates} / ${spec.gates}`;
+      if (kpiBonuses) kpiBonuses.textContent = `${collectedBonuses} / ${spec.bonuses}${lostBonuses ? ` (${lostBonuses} lost)` : ``}`;
+      if (kpiExplored) kpiExplored.textContent = `${pct}%`;
+      if (kpiSurvey) {
+        kpiSurvey.textContent = ld.fullMapBonusAwarded ? `100% Bonus Claimed!` : `100% = +500 pts`;
+      }
+
+      const vpSector = document.getElementById(`vp-sector-badge`);
+      if (vpSector) vpSector.innerHTML = `LVL ${spec.level} · <strong>${spec.name.toUpperCase()}</strong>`;
+
+      const mmPct = document.getElementById(`minimap-pct`);
+      const barFill = document.getElementById(`explore-bar-fill`);
+      const tilesText = document.getElementById(`explore-tiles-text`);
+      const rewardText = document.getElementById(`explore-reward-text`);
+      if (mmPct) mmPct.textContent = `${pct}% Charted`;
+      if (barFill) barFill.style.width = `${pct}%`;
+      if (tilesText) tilesText.textContent = `${ld.exploredCount} / ${ld.totalWalkable} cells`;
+      if (rewardText) rewardText.textContent = ld.fullMapBonusAwarded ? `+500 Awarded` : `100% Bonus: +500`;
+
+      const ratioMeta = document.getElementById(`sector-ratio-meta`);
+      if (ratioMeta) ratioMeta.textContent = `${spec.gates}G · ${spec.bonuses}B`;
+
+      // Gate chips
+      const gateChips = document.getElementById(`gate-chips`);
+      if (gateChips) {
+        gateChips.innerHTML = ld.gates.map(g =>
+          `<span class="node-chip ${g.unlocked ? `is-open` : `is-locked`}">G${g.id + 1} ${g.unlocked ? `OPEN` : `LOCK`}</span>`
+        ).join(``);
+      }
+
+      // Bonus chips
+      const bonusChips = document.getElementById(`bonus-chips`);
+      if (bonusChips) {
+        bonusChips.innerHTML = ld.bonuses.map(b => {
+          const cls = b.status === `collected` ? `is-collected` : b.status === `lost` ? `is-lost` : ``;
+          const lbl = b.status === `collected` ? `WON` : b.status === `lost` ? `LOST` : `OPEN`;
+          return `<span class="node-chip ${cls}">B${b.id + 1} ${lbl}</span>`;
+        }).join(``);
+      }
+
+      // Level progression ladder
+      const ladder = document.getElementById(`level-ladder`);
+      if (ladder) {
+        ladder.innerHTML = LEVEL_SPECS.map((sp, idx) => {
+          const cls = idx === ld.levelIndex ? `is-current` : idx < ld.levelIndex || appState.gameWon ? `is-done` : ``;
+          return `<div class="ladder-step ${cls}"><span>L${sp.level} ${sp.name}</span><span>${sp.gridSize}×${sp.gridSize} · ${sp.gates}G/${sp.bonuses}B</span></div>`;
+        }).join(``);
+      }
+
+      renderMinimap();
+      renderLogs();
+    }
+
+    function addLog(text, cls) {
+      appState.logs.unshift({ text, cls: cls || `` });
+      if (appState.logs.length > 14) appState.logs.length = 14;
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const list = document.getElementById(`science-log`);
+      if (!list) return;
+      list.innerHTML = appState.logs.slice(0, 6).map(item =>
+        `<li class="log-entry ${item.cls}">${item.text}</li>`
+      ).join(``);
+    }
+
+    function showViewportBanner(msg) {
+      const banner = document.getElementById(`vp-banner`);
+      if (!banner) return;
+      banner.textContent = msg;
+      banner.classList.add(`is-visible`);
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        banner.classList.remove(`is-visible`);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 14. ANIMATION LOOP
+    // =========================================================================
+    function startMainLoop() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      lastFrameTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const nowSec = now / 1000;
+
+        stepMovement(dt);
+
+        const ld = appState.levelData;
+        if (ld) {
+          // Update compass badge
+          const compassEl = document.getElementById(`vp-compass-badge`);
+          if (compassEl) {
+            const gr = Math.round(ld.player.z / CELL_SIZE);
+            const gc = Math.round(ld.player.x / CELL_SIZE);
+            compassEl.innerHTML = `FACING: <strong>${getCompassDirection(ld.player.yaw)}</strong> · (${gc}, ${gr})`;
+          }
+
+          if (useWebGL && threeState) {
+            const { renderer, scene, camera, headlamp, gateMeshes, bonusMeshes, portalGroup } = threeState;
+            camera.position.set(ld.player.x, 1.0, ld.player.z);
+            camera.rotation.y = ld.player.yaw;
+            if (headlamp) headlamp.position.set(ld.player.x, 1.15, ld.player.z);
+
+            // Animate Gates sliding open
+            for (const gm of gateMeshes) {
+              const gate = ld.gates.find(g => g.id === gm.gateId);
+              if (!gate) continue;
+              if (gate.unlocked && gate.openAnim < 1) {
+                gate.openAnim = Math.min(1, gate.openAnim + dt * 2.4);
+                gm.group.position.y = WALL_HEIGHT / 2 + gate.openAnim * 1.82;
+                gm.stripMat.color.setHex(0x00ffcc);
+              }
+            }
+
+            // Animate spinning floating Bonus polyhedrons
+            for (const bm of bonusMeshes) {
+              const bonus = ld.bonuses.find(b => b.id === bm.bonusId);
+              if (!bonus) continue;
+              bm.group.visible = bonus.status === `active`;
+              if (bm.group.visible) {
+                bm.group.position.y = 0.95 + Math.sin(nowSec * 2.5 + bonus.id) * 0.12;
+                bm.poly.rotation.y = nowSec * 1.6 + bonus.id;
+                bm.poly.rotation.x = nowSec * 1.1;
+                bm.ring.rotation.x = nowSec * 2.0;
+                bm.ring.rotation.y = -nowSec * 1.3;
+              }
+            }
+
+            // Animate swirling Portal
+            if (portalGroup) {
+              portalGroup.outerRing.rotation.z = nowSec * 1.2;
+              portalGroup.innerRing.rotation.z = -nowSec * 2.1;
+              portalGroup.innerRing.rotation.x = Math.sin(nowSec * 1.5) * 0.35;
+              const pulse = 0.95 + Math.sin(nowSec * 3.5) * 0.08;
+              portalGroup.core.scale.set(pulse, pulse, 1);
+            }
+
+            renderer.render(scene, camera);
+          } else {
+            renderFallbackRaycaster(nowSec);
+          }
+
+          renderMinimap();
+        }
+
+        animFrameId = requestAnimationFrame(tick);
+      }
+
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 15. USER CONTROLS & UI HANDLERS (Hoisted function declarations)
+    // =========================================================================
+    function toggleSound() {
+      appState.muted = !appState.muted;
+      const lbl = document.getElementById(`sound-label`);
+      if (lbl) lbl.textContent = appState.muted ? `SFX: Off` : `SFX: On`;
+      saveState();
+    }
+
+    function toggleGuide() {
+      const drawer = document.getElementById(`guide-drawer`);
+      if (drawer) drawer.classList.toggle(`is-open`);
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Reset?`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `New Run`;
+          }
+        }, 3200);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `New Run`;
+      startFreshRun();
+    }
+
+    function startFreshRun() {
+      const vic = document.getElementById(`victory-panel`);
+      if (vic) vic.classList.remove(`is-visible`);
+
+      appState = {
+        levelIndex: 0,
+        score: 0,
+        totalSolved: 0,
+        totalGatesUnlocked: 0,
+        totalBonusesClaimed: 0,
+        totalSurveysCompleted: 0,
+        streak: 0,
+        muted: appState.muted,
+        gameWon: false,
+        questionOrder: createShuffledQuestionOrder(),
+        questionCursor: 0,
+        levelData: null,
+        logs: []
+      };
+      activePrompt = null;
+      appState.levelData = generateLevelData(0);
+      revealAroundPlayer();
+      addLog(`Started fresh 5-level Science Maze run in Sector 1 (17×17).`, `is-good`);
+      buildLevel3DScene();
+      renderQuestionHud();
+      updateTelemetryAndRail();
+      saveState();
+    }
+
+    function startHoldMove(action, ev) {
+      if (ev) ev.preventDefault();
+      holdAction = action;
+    }
+
+    function stopHoldMove() {
+      holdAction = null;
+    }
+
+    function tapMove(action) {
+      // Single discrete nudge for click accessibility
+      if (action === `forward`) stepMovement(0.14);
+      else if (action === `backward`) {
+        holdAction = `backward`;
+        stepMovement(0.14);
+        holdAction = null;
+      } else if (action === `left`) {
+        holdAction = `left`;
+        stepMovement(0.18);
+        holdAction = null;
+      } else if (action === `right`) {
+        holdAction = `right`;
+        stepMovement(0.18);
+        holdAction = null;
+      }
+    }
+
+    // =========================================================================
+    // 16. STATE PERSISTENCE (notebookAppApi) & INITIALIZATION
+    // =========================================================================
+    async function saveState() {
+      if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+      try {
+        await window.notebookAppApi.setAppState(appState);
+      } catch (_e) {
+        // Ignore transient save errors
+      }
+    }
+
+    function setupInputListeners() {
+      window.addEventListener(`keydown`, (e) => {
+        const answerEl = document.getElementById(`answer-input`);
+        const typing = document.activeElement === answerEl;
+
+        if (e.code === `Escape` && typing) {
+          e.preventDefault();
+          answerEl.blur();
+          const vp = document.getElementById(`maze-canvas-wrap`);
+          if (vp) vp.focus();
+          return;
+        }
+
+        // If answer input is empty and user presses ArrowDown to back away, return to nav
+        if (typing && e.code === `ArrowDown` && answerEl.value === ``) {
+          e.preventDefault();
+          answerEl.blur();
+          keysDown[`ArrowDown`] = true;
+          return;
+        }
+
+        if (!typing && [`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Space`].includes(e.code)) {
+          e.preventDefault();
+        }
+        keysDown[e.code] = true;
+      });
+
+      window.addEventListener(`keyup`, (e) => {
+        keysDown[e.code] = false;
+      });
+
+      const vpWrap = document.getElementById(`maze-canvas-wrap`);
+      if (vpWrap) {
+        vpWrap.addEventListener(`click`, () => {
+          vpWrap.focus();
+        });
+      }
+
+      window.addEventListener(`resize`, () => {
+        if (useWebGL && threeState) {
+          syncCameraSize(threeState.renderer, threeState.camera);
+        }
+      });
+    }
+
+    async function bootApp() {
+      setupInputListeners();
+      initRenderer();
+
+      let restored = null;
+      if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+        try {
+          restored = await window.notebookAppApi.getAppState();
+        } catch (_e) {
+          restored = null;
+        }
+      }
+
+      if (restored && restored.levelData && Array.isArray(restored.levelData.grid)) {
+        appState = restored;
+        const lbl = document.getElementById(`sound-label`);
+        if (lbl) lbl.textContent = appState.muted ? `SFX: Off` : `SFX: On`;
+        if (appState.gameWon) {
+          showVictoryPanel();
+        }
+        buildLevel3DScene();
+        revealAroundPlayer();
+        renderQuestionHud();
+        updateTelemetryAndRail();
+      } else {
+        startFreshRun();
+      }
+
+      startMainLoop();
+
+      if (window.notebookAppApi && window.notebookAppApi.notifyAppReady) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener(`DOMContentLoaded`, bootApp);
+  </script>
+</body>
+</html>
